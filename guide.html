@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>操作說明書｜阿朝文獻筆記小幫手</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif'],
+          },
+          colors: {
+            paper: '#FAF9F6',
+            ink: '#1E293B',
+            academic: {
+              blue: '#0F4C81',
+              teal: '#0D9488',
+              amber: '#B45309',
+              rose: '#BE123C',
+              indigo: '#4338CA'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-paper text-ink font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-4 py-3.5 shadow-xs">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-academic-blue text-white flex items-center justify-center shadow-xs shrink-0">
+          <i class="fa-solid fa-book-open-reader text-base"></i>
+        </div>
+        <div>
+          <h1 class="font-serif font-bold text-base sm:text-lg leading-tight">
+            阿朝文獻筆記小幫手｜操作說明書
+          </h1>
+          <p class="text-xs text-slate-500 hidden sm:block">
+            快速上手 Q1/Q2 期刊檢索、AI 導讀拆解、結構化筆記與匯出
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="cloud_setup.html" class="px-3 py-1.5 rounded-xl bg-academic-teal/10 text-academic-teal hover:bg-academic-teal hover:text-white transition text-xs font-semibold flex items-center gap-1.5 border border-academic-teal/20">
+          <i class="fa-solid fa-cloud"></i>
+          <span>雲端同步教學</span>
+        </a>
+        <a href="ai4.html" class="px-3 py-1.5 rounded-xl bg-academic-blue text-white hover:opacity-90 transition text-xs font-semibold flex items-center gap-1.5 shadow-xs">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>返回工作坊</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-8 flex flex-col gap-8">
+
+    <!-- 歡迎橫幅 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="flex flex-col gap-1.5">
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold text-academic-teal uppercase tracking-wider">
+          <i class="fa-solid fa-graduation-cap"></i> 加油！奧力給一定要畢業
+        </span>
+        <h2 class="font-serif font-bold text-xl sm:text-2xl text-slate-900">
+          五分鐘掌握文獻閱讀與研究筆記工作流
+        </h2>
+        <p class="text-sm text-slate-600 leading-relaxed">
+          本工具專為「AI × 社會工作」跨領域研究設計，整合國際頂刊即時搜尋、結構化標籤分類（五大 AI 架構、EPIC 倫理模型、Janiesch 演算法分類）以及跨裝置雲端同步功能。
+        </p>
+      </div>
+      <a href="cloud_setup.html" class="shrink-0 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition flex items-center gap-2 shadow-sm">
+        <i class="fa-solid fa-cloud-arrow-up text-sky-400"></i>
+        <span>前往設定手機/電腦雲端同步</span>
+      </a>
+    </section>
+
+    <!-- 四大核心步驟 -->
+    <section class="flex flex-col gap-4">
+      <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
+        <span class="w-6 h-6 rounded-lg bg-academic-blue text-white text-xs flex items-center justify-center">1</span>
+        <span>步驟一：檢索 Q1/Q2 頂刊與前沿預印本</span>
+      </h3>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-700">
+        <div class="flex flex-col gap-2">
+          <div class="font-bold text-academic-blue flex items-center gap-1.5">
+            <i class="fa-solid fa-magnifying-glass"></i> 關鍵字與探索主題
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            在左側搜尋框輸入<strong>英文關鍵字</strong>（如 <code class="bg-slate-100 px-1.5 py-0.5 rounded">neuro-symbolic</code>、<code class="bg-slate-100 px-1.5 py-0.5 rounded">child welfare</code>），或直接點擊下方的「探索主題」快捷膠囊，系統會自動向 OpenAlex 與 arXiv 抓取最新文獻。
+          </p>
+        </div>
+        <div class="flex flex-col gap-2">
+          <div class="font-bold text-academic-blue flex items-center gap-1.5">
+            <i class="fa-solid fa-filter"></i> 期刊範圍與年份篩選
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            預設鎖定 13 本 AI 與社工領域 Q1/Q2 核心期刊聯集（如 <em>Nature Machine Intelligence</em>、<em>British Journal of Social Work</em>）。若想擴大搜尋範圍，可將下拉選單切換為「🌐 全球所有學術期刊」或「⚡ arXiv 最新預印本」。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
+        <span class="w-6 h-6 rounded-lg bg-academic-blue text-white text-xs flex items-center justify-center">2</span>
+        <span>步驟二：沉浸式閱讀與 AI 導讀拆解</span>
+      </h3>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-3 text-xs text-slate-600 leading-relaxed">
+        <ul class="space-y-2.5">
+          <li class="flex items-start gap-2.5">
+            <i class="fa-solid fa-check text-academic-teal mt-0.5"></i>
+            <span><strong>護眼閱讀設定：</strong>右上角可隨時切換「日間紙張 / 護眼羊皮紙 / 夜間深色」底色，並調整「小 / 中 / 大」閱讀字級。</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <i class="fa-solid fa-check text-academic-teal mt-0.5"></i>
+            <span><strong>一鍵獲取原文與引用：</strong>點擊文獻後，可直接開啟期刊 DOI 連結、下載免費開放取用（Open Access PDF），或一鍵複製標準 <strong>APA 7th 引用格式</strong>。</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <i class="fa-solid fa-check text-academic-teal mt-0.5"></i>
+            <span><strong>AI 探索性文獻導讀助手：</strong>點擊「一鍵繁中翻譯與架構解析」，系統會自動濃縮核心摘要，並依關鍵字特徵判定其所屬的 AI 五大領域與潛在社工倫理議題。</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
+        <span class="w-6 h-6 rounded-lg bg-academic-blue text-white text-xs flex items-center justify-center">3</span>
+        <span>步驟三：六維度結構化研究筆記</span>
+      </h3>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-3">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          點擊文獻右上角的<strong>「收入文獻庫並做筆記」</strong>，或切換至「結構化研究筆記」分頁，所有輸入皆會<strong>即時自動儲存</strong>：
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-950">
+            <strong>1. AI 核心五大領域：</strong>機器學習、深度學習、知識表示與神經符號、自主代理與多智能體、具身智慧與世界模型。
+          </div>
+          <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-950">
+            <strong>2. 社工實務與跨學科：</strong>涵蓋微視、中介、鉅視層面、EPIC 社區賦權，以及量子計算與神經生理連結。
+          </div>
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-950">
+            <strong>3. 社工倫理議題矩陣：</strong>依據 Reamer (2023) 九大挑戰與 Boetto (2026) EPIC 模型，快速標記偏見、黑盒子、案主遺棄與資料主權議題。
+          </div>
+          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950">
+            <strong>4. 演算法技術分類學：</strong>參照 Janiesch et al. (2021) 架構，區分淺層監督式學習、因果機器學習、深層神經網路、LLM 與 Knowledge Graph。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
+        <span class="w-6 h-6 rounded-lg bg-academic-blue text-white text-xs flex items-center justify-center">4</span>
+        <span>步驟四：文獻庫篩選、Markdown 匯出與雲端同步</span>
+      </h3>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-3 text-xs text-slate-600 leading-relaxed">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="font-bold text-slate-800 mb-1"><i class="fa-brands fa-markdown text-academic-blue mr-1"></i> 匯出 Markdown</div>
+            將所有收藏文獻、APA 7 書目、倫理標籤與個人筆記彙整成單一 <code class="bg-white px-1 rounded">.md</code> 檔，可直接匯入 Notion、Obsidian 或 Word 撰寫論文。
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="font-bold text-slate-800 mb-1"><i class="fa-solid fa-file-code text-amber-600 mr-1"></i> 手動備份 / 還原 JSON</div>
+            若不使用雲端同步，可隨時下載 <code class="bg-white px-1 rounded">.json</code> 完整資料庫檔案存於隨身碟或 Google Drive，需要時再按「還原 JSON」匯入。
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+            <div class="font-bold text-emerald-900 mb-1"><i class="fa-solid fa-cloud text-emerald-600 mr-1"></i> GitHub Gist 雲端自動同步</div>
+            只需設定一次金鑰，電腦與手機打開網頁就會自動讀取與上傳最新筆記，免去手動傳檔麻煩。<a href="cloud_setup.html" class="text-academic-blue font-bold underline ml-1">點此看設定教學 →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="border-t border-slate-200 bg-white py-4 px-4 text-center text-xs text-slate-500">
+    阿朝文獻筆記小幫手 • 探索性文獻閱讀與筆記工作坊
+  </footer>
+
+</body>
+</html>
