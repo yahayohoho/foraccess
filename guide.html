@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>操作說明書｜阿朝文獻筆記小幫手</title>
-  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
-  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)">
-  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin>
-  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap)" rel="stylesheet">
-  <link rel="stylesheet" href="[https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css](https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css)">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script>
     tailwind.config = {
       theme: {
@@ -95,16 +95,16 @@
       </h3>
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-3 text-xs text-slate-600 leading-relaxed">
         <p>
-          若要啟用「一鍵繁中翻譯與架構解析」AI 導讀功能，請點擊右上角的 <strong>「API 金鑰」</strong> 按鈕輸入你自己的金鑰（可至 <a href="[https://aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)" target="_blank" class="text-academic-blue underline font-semibold">Google AI Studio</a> 免費申請）：
+          若要啟用「一鍵繁中翻譯與架構解析」AI 導讀功能，請點擊右上角的 <strong>「API 金鑰」</strong> 按鈕輸入你自己的金鑰（可至 <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-academic-blue underline font-semibold">Google AI Studio</a> 免費申請）：
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
             <div class="font-bold text-amber-950 mb-1"><i class="fa-solid fa-lock mr-1"></i> AES-256 本地加密</div>
-            設定保護密碼後，系統會透過瀏覽器原生 Web Crypto API 將金鑰加密成亂碼再存入本機，防止他人透過開發者工具窺探明文。
+            設定保護密碼後，系統會透過瀏覽器原生 Web Crypto API（PBKDF2 + AES-GCM）將金鑰加密成亂碼再存入本機，防止他人透過開發者工具窺探明文。
           </div>
           <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200">
             <div class="font-bold text-sky-950 mb-1"><i class="fa-solid fa-laptop-code mr-1"></i> 公用電腦分頁模式</div>
-            勾選「僅暫存於目前分頁」後，金鑰只會留在 `sessionStorage`，只要關閉瀏覽器分頁就會自動銷毀。
+            勾選「僅暫存於目前分頁」後，金鑰只會留在 <code class="bg-white/80 px-1 rounded">sessionStorage</code>，只要關閉瀏覽器分頁就會自動銷毀。
           </div>
           <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
             <div class="font-bold text-emerald-950 mb-1"><i class="fa-solid fa-shield-halved mr-1"></i> 絕不上傳雲端</div>
@@ -166,7 +166,7 @@
           </li>
           <li class="flex items-start gap-2.5">
             <i class="fa-solid fa-check text-academic-teal mt-0.5"></i>
-            <span><strong>八段式深度 AI 導讀：</strong>點擊「一鍵繁中翻譯與架構解析」，AI 會依序輸出：<strong>(1) 繁中核心摘要、(2) 研究方法（含問題意識、資料蒐集與分析、研究單元與倫理）、(3) 研究發現、(4) 結論與研究限制、(5) 歸屬核心領域、(6) 演算法技術分類、(7) 社工倫理分析、(8) 實務與未來啟發</strong>。</span>
+            <span><strong>八段式深度 AI 導讀：</strong>點擊「一鍵繁中翻譯與架構解析」，AI 會依序輸出：<strong>(1) 繁中核心摘要、(2) 研究方法（含問題意識、資料蒐集與分析、研究單元與倫理）、(3) 研究發現、(4) 結論與研究限制、(5) 歸屬核心領域、(6) 演算法技術分類、(7) 社工倫理分析、(8) 實務與未來啟發</strong>。導讀完成後亦可一鍵貼入筆記。</span>
           </li>
         </ul>
       </div>
@@ -176,11 +176,11 @@
     <section class="flex flex-col gap-4">
       <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
         <span class="w-6 h-6 rounded-lg bg-academic-blue text-white text-xs flex items-center justify-center">3</span>
-        <span>步驟三：六維度結構化研究筆記（完整保留原始排版格式）</span>
+        <span>步驟三：六維度結構化研究筆記（原汁原味保留排版格式）</span>
       </h3>
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-3">
         <p class="text-xs text-slate-600 leading-relaxed">
-          點擊<strong>「收入文獻庫並做筆記」</strong>，所有輸入皆會<strong>即時自動儲存</strong>，且在文獻庫列表與匯出時<strong>完整保留你紀錄時的換行、空行、條列與縮排格式（不壓縮排版）</strong>：
+          點擊<strong>「收入文獻庫並做筆記」</strong>，所有輸入皆會<strong>即時自動儲存</strong>，且系統會<strong>完整保留你紀錄時的換行、空行、條列符號與縮排格式（不壓縮排版）</strong>：
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
           <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-950">
@@ -195,17 +195,29 @@
           <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950">
             <strong>4. 演算法技術分類學：</strong>參照 Janiesch et al. (2021) 架構，區分淺層監督式學習、因果機器學習、深層神經網路、LLM 與 Knowledge Graph。
           </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 sm:col-span-2">
+            <strong>5 &amp; 6. 核心框架細節與個人批判反思：</strong>自由記錄模型變數、樣本設計與倫理反思。所有換行與段落結構皆會原樣保存，方便日後直接複製進論文或綜述草稿。
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 步驟四：文獻庫篩選、匯出與雲端同步 -->
+    <!-- 步驟四：文獻庫瀏覽、匯出與雲端同步 -->
     <section class="flex flex-col gap-4">
       <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
         <span class="w-6 h-6 rounded-lg bg-academic-blue text-white text-xs flex items-center justify-center">4</span>
-        <span>步驟四：文獻庫篩選、Markdown 匯出與雲端同步</span>
+        <span>步驟四：文獻庫智慧摺疊瀏覽、Markdown 匯出與雲端同步</span>
       </h3>
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-3 text-xs text-slate-600 leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 text-slate-700">
+          <div class="font-bold text-academic-blue mb-1">
+            <i class="fa-solid fa-chevron-right mr-1"></i> 文獻庫筆記「預設摺疊 + 前 80 字預覽」瀏覽設計
+          </div>
+          <p>
+            進入「已存文獻庫」時，為避免長篇筆記洗版，每篇文獻的研究筆記預設為<strong>摺疊狀態</strong>，並在「展開研究筆記」按鈕旁自動顯示<strong>前 80 個字的精華預覽</strong>方便快速掃描；點擊按鈕上的箭頭（<i class="fa-solid fa-chevron-right text-[10px]"></i>）即可展開完整筆記，並以<strong>不壓縮的原始換行與縮排格式</strong>完整呈現。
+          </p>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1"><i class="fa-brands fa-markdown text-academic-blue mr-1"></i> 匯出 Markdown</div>
