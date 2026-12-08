@@ -2113,8 +2113,11 @@
     }
 
     function toggleLibraryNote(btn) {
-      const previewEl = btn.parentElement.querySelector('.note-preview-text');
-      const contentEl = btn.parentElement.querySelector('.note-full-content');
+      const wrapper = btn.closest('.note-accordion-wrapper');
+      if (!wrapper) return;
+
+      const previewEl = wrapper.querySelector('.note-preview-text');
+      const contentEl = wrapper.querySelector('.note-full-content');
       const iconEl = btn.querySelector('.note-arrow-icon');
       const labelEl = btn.querySelector('.note-toggle-label');
       const isHidden = contentEl.classList.contains('hidden');
@@ -2164,7 +2167,6 @@
         const inText = (entry.insights || '').trim();
         const hasNotes = Boolean(fwText || inText);
 
-        // 組合預覽文字（優先顯示研究與倫理筆記，若無則顯示核心框架細節），並擷取前 80 個字
         const rawCombined = [inText, fwText].filter(Boolean).join(' ｜ ').replace(/\s+/g, ' ');
         const previewSnippet = rawCombined.length > 80
           ? rawCombined.slice(0, 80) + '...'
@@ -2189,7 +2191,7 @@
             ` : ''}
 
             ${hasNotes ? `
-              <div class="pt-0.5 flex flex-col gap-1.5">
+              <div class="note-accordion-wrapper pt-0.5 flex flex-col gap-1.5">
                 <div class="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
