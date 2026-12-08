@@ -2113,24 +2113,27 @@
     }
 
     function toggleLibraryNote(btn) {
-      const contentEl = btn.nextElementSibling;
+      const previewEl = btn.parentElement.querySelector('.note-preview-text');
+      const contentEl = btn.parentElement.querySelector('.note-full-content');
       const iconEl = btn.querySelector('.note-arrow-icon');
       const labelEl = btn.querySelector('.note-toggle-label');
       const isHidden = contentEl.classList.contains('hidden');
 
       if (isHidden) {
+        if (previewEl) previewEl.classList.add('hidden');
         contentEl.classList.remove('hidden');
         contentEl.classList.add('flex');
         iconEl.classList.add('rotate-90');
         labelEl.textContent = '收合研究筆記';
       } else {
+        if (previewEl) previewEl.classList.remove('hidden');
         contentEl.classList.add('hidden');
         contentEl.classList.remove('flex');
         iconEl.classList.remove('rotate-90');
         labelEl.textContent = '展開研究筆記';
       }
     }
-
+    
     function renderLibraryList() {
       const container = document.getElementById('library-list');
       const entries = Object.values(savedLibrary).sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt));
@@ -2157,7 +2160,15 @@
         const techBadges = (entry.techMethods || []).map(t => `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 border border-indigo-500/20"><i class="fa-solid fa-microchip mr-1"></i>${escapeHTML(t)}</span>`);
         const allBadges = [...aiBadges, ...swBadges, ...ethicsBadges, ...techBadges];
 
-        const hasNotes = Boolean((entry.framework && entry.framework.trim()) || (entry.insights && entry.insights.trim()));
+        const fwText = (entry.framework || '').trim();
+        const inText = (entry.insights || '').trim();
+        const hasNotes = Boolean(fwText || inText);
+
+        // 組合預覽文字（優先顯示研究與倫理筆記，若無則顯示核心框架細節），並擷取前 80 個字
+        const rawCombined = [inText, fwText].filter(Boolean).join(' ｜ ').replace(/\s+/g, ' ');
+        const previewSnippet = rawCombined.length > 80
+          ? rawCombined.slice(0, 80) + '...'
+          : rawCombined;
 
         return `
           <div class="surface-sub rounded-2xl border border-theme p-4 flex flex-col gap-2.5">
@@ -2178,25 +2189,30 @@
             ` : ''}
 
             ${hasNotes ? `
-              <div class="pt-0.5">
-                <button
-                  type="button"
-                  onclick="toggleLibraryNote(this)"
-                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg surface-card border border-theme text-xs font-medium text-academic-blue dark:text-sky-400 hover:border-academic-blue transition select-none"
-                >
-                  <i class="fa-solid fa-chevron-right note-arrow-icon text-[10px] transition-transform duration-200"></i>
-                  <span class="note-toggle-label">展開研究筆記</span>
-                </button>
+              <div class="pt-0.5 flex flex-col gap-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onclick="toggleLibraryNote(this)"
+                    class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg surface-card border border-theme text-xs font-medium text-academic-blue dark:text-sky-400 hover:border-academic-blue transition select-none"
+                  >
+                    <i class="fa-solid fa-chevron-right note-arrow-icon text-[10px] transition-transform duration-200"></i>
+                    <span class="note-toggle-label">展開研究筆記</span>
+                  </button>
+                  <p class="note-preview-text text-xs text-muted-theme leading-relaxed">
+                    ${escapeHTML(previewSnippet)}
+                  </p>
+                </div>
 
-                <div class="hidden flex-col gap-2.5 mt-2 p-3 rounded-xl surface-card border border-theme">
-                  ${entry.framework && entry.framework.trim() ? `
+                <div class="note-full-content hidden flex-col gap-2.5 mt-1 p-3 rounded-xl surface-card border border-theme">
+                  ${fwText ? `
                     <div class="text-xs leading-relaxed">
                       <div class="font-bold text-muted-theme mb-1">核心框架細節：</div>
                       <div class="whitespace-pre-wrap break-words font-sans">${escapeHTML(entry.framework)}</div>
                     </div>
                   ` : ''}
-                  ${entry.insights && entry.insights.trim() ? `
-                    <div class="text-xs leading-relaxed ${entry.framework && entry.framework.trim() ? 'pt-2 border-t border-theme' : ''}">
+                  ${inText ? `
+                    <div class="text-xs leading-relaxed ${fwText ? 'pt-2 border-t border-theme' : ''}">
                       <div class="font-bold text-muted-theme mb-1">研究與倫理筆記：</div>
                       <div class="whitespace-pre-wrap break-words font-sans">${escapeHTML(entry.insights)}</div>
                     </div>
