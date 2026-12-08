@@ -1600,7 +1600,7 @@
 
       const currentDomainsList = getCustomDomains().map(d => d.id).join(' / ');
 
-      const prompt = `你是一位專精於「人工智慧與社會工作跨領域研究」的資深學者。請閱讀以下論文標題與摘要（可能是英文或繁體中文），並用繁體中文輸出結構化導讀（精簡、學術且易讀），若是翻譯可能有疑義可以直接以括號附上原文英文：
+      const prompt = `你是一位專精於「Q1Q2期刊研究」的資深學者。請閱讀以下論文標題與摘要（可能是英文或繁體中文），並用繁體中文輸出結構化導讀（精簡、學術且易讀），若是翻譯可能有疑義可以直接以括號附上原文英文，並且以上這些指引請問寫進回答中，也無須強調自己的角色和將要做的事情：
 
 論文標題：${selectedPaper.title}
 發表期刊：${selectedPaper.journal} (${selectedPaper.year})
