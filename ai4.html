@@ -155,6 +155,12 @@
           <i class="fa-solid fa-circle-question"></i>
           <span class="hidden sm:inline">說明書</span>
         </a>
+        
+        <!-- Gemini API Key 設定按鈕 -->
+          <button onclick="openApiKeyModal()" id="btn-api-key" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl surface-sub hover:bg-academic-blue hover:text-white transition font-medium text-xs sm:text-sm border border-theme" title="設定個人 Gemini API Key">
+          <i class="fa-solid fa-key" id="api-key-icon"></i>
+          <span class="hidden sm:inline" id="api-key-label">API 金鑰</span>
+       </button>
 
         <!-- 雲端同步設定按鈕 -->
         <button onclick="openSyncModal()" id="btn-cloud-sync" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl surface-sub hover:bg-academic-blue hover:text-white transition font-medium text-xs sm:text-sm border border-theme" title="設定 GitHub Gist 跨裝置雲端同步">
@@ -812,7 +818,9 @@
     const IDB_KEY = 'main_library';
     const GIST_CONFIG_KEY = 'ai_sw_gist_sync_config_v1';
     const GIST_FILENAME = 'library.json';
-
+    
+    
+    
     const DOMAIN_CONFIG_KEY = 'ai_sw_custom_domains_v1';
     const DEFAULT_AI_DOMAINS = [
       { id: '1. 機器學習與統計推理', short: '1. 機器學習' },
@@ -1632,7 +1640,7 @@
 （說明此研究對社工微視/中介/鉅視實務或跨學科資源分配的潛在價值）`;
 
       try {
-        const apiKey = "";
+        const apiKey = await getActiveGeminiApiKey();
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
         const response = await fetchWithBackoff(apiUrl, {
@@ -2273,8 +2281,58 @@
       renderDynamicDomainUI();
       updateSyncStatusUI();
       triggerSearch();
+      updateApiKeyStatusUI();
       await pullFromGist(false);
     };
   </script>
+  <!-- Gemini API Key 本地安全設定彈窗 -->
+<div id="apikey-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs items-center justify-center p-4">
+  <div class="surface-card rounded-2xl border border-theme max-w-md w-full p-5 shadow-xl flex flex-col gap-3.5">
+    <div class="flex items-center justify-between border-b border-theme pb-2.5">
+      <h3 class="font-serif font-bold text-base flex items-center gap-2">
+        <i class="fa-solid fa-shield-halved text-academic-blue"></i>
+        <span>Gemini API Key 本地安全保管</span>
+      </h3>
+      <button onclick="closeApiKeyModal()" class="text-muted-theme hover:text-red-500 p-1">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <p class="text-xs text-muted-theme leading-relaxed">
+      您的金鑰僅會直接傳送至 Google 官方 API，絕不上傳至雲端 Gist 或外部伺服器。建議至 <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-academic-blue underline font-medium">Google AI Studio</a> 申請免費金鑰。
+    </p>
+
+    <div class="flex flex-col gap-2.5">
+      <div>
+        <label class="block text-xs font-bold mb-1">Gemini API Key *</label>
+        <input type="password" id="input-gemini-key" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl surface-sub border border-theme text-xs focus:outline-none focus:ring-2 focus:ring-academic-blue" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold mb-1">本地加密保護密碼（選填，留空則不加密）</label>
+        <input type="password" id="input-gemini-pin" placeholder="設定一組密碼，將金鑰以 AES-256 加密後存放於本機" class="w-full px-3 py-2 rounded-xl surface-sub border border-theme text-xs focus:outline-none focus:ring-2 focus:ring-academic-blue" />
+      </div>
+
+      <label class="flex items-center gap-2 text-xs cursor-pointer select-none pt-1">
+        <input type="checkbox" id="chk-session-only" class="rounded border-theme text-academic-blue focus:ring-academic-blue" />
+        <span>公用電腦模式：僅暫存於目前分頁（關閉視窗即自動銷毀）</span>
+      </label>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-theme">
+      <button type="button" onclick="clearSavedApiKey()" class="px-3 py-1.5 rounded-xl text-xs text-red-600 hover:bg-red-500/10 transition">
+        徹底清除金鑰
+      </button>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="closeApiKeyModal()" class="px-3 py-1.5 rounded-xl surface-sub border border-theme text-xs font-medium">
+          取消
+        </button>
+        <button type="button" onclick="saveApiKeyConfig()" class="px-4 py-1.5 rounded-xl bg-academic-blue text-white text-xs font-semibold hover:opacity-90 transition">
+          安全儲存
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 </body>
 </html>
