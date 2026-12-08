@@ -88,7 +88,7 @@
           登入 GitHub 後，開啟新分頁前往：<a href="https://gist.github.com/" target="_blank" rel="noopener noreferrer" class="text-academic-blue font-bold underline">https://gist.github.com/ <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i></a>
         </li>
         <li>
-          在 <strong>Filename including extension...</strong> 欄位，精準輸入檔名（大小寫須完全一致）：
+          在 <strong>Filename including extension...</strong> 欄位，輸入(貼上)檔名（大小寫須完全一致，個人建議用複製的）：
           <div class="mt-1.5 flex items-center gap-2">
             <code id="copy-filename" class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-300 font-mono text-xs font-bold text-slate-900">library.json</code>
             <button onclick="copyText('library.json', this)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-xs hover:bg-slate-700 transition">
@@ -113,7 +113,7 @@
           <div class="mt-2 p-3 rounded-xl bg-amber-50 border border-amber-200 font-mono text-xs break-all">
             <span class="text-slate-400">https://gist.github.com/yahayohoho/</span><span class="bg-amber-300/70 text-amber-950 font-bold px-1 rounded">a1b2c3d4e5f67890abcdef1234567890</span>
             <div class="font-sans text-[11px] text-amber-800 mt-1.5">
-              ⚠️ 注意：不是你自己取的筆記標題（例如 notea8），而是網址斜線後面這串 32 碼系統自動產生的 ID！
+              ⚠️ 注意：不是你自己取的筆記標題（例如 notehahaha），而是網址斜線後面這串 32 碼系統自動產生的 ID！
             </div>
           </div>
         </li>
@@ -142,7 +142,7 @@
           往下滑找到 <strong><code class="bg-emerald-100 text-emerald-900 px-1.5 py-0.5 rounded font-mono text-xs">gist</code>（Create gists）</strong>，<strong>只勾選這一個框框</strong>，其他所有權限都不要勾！
         </li>
         <li>
-          滑到頁面最底部點擊綠色按鈕 <strong>Generate token</strong>。
+          滑到頁面最底部點擊按鈕 <strong>Generate token</strong>。
         </li>
         <li>
           畫面上會出現一串以 <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs font-bold">ghp_</code> 開頭的綠色密碼，請<strong>立刻複製並妥善保存</strong>（關閉網頁後 GitHub 就不會再顯示這串密碼）。
@@ -197,6 +197,11 @@
           <strong class="text-slate-800 block mb-0.5">Q3：如果我在公用電腦使用怎麼辦？</strong>
           在公用電腦使用完畢後，請點開右上角「已同步」視窗，點擊左下角的紅色<strong>「清除設定」</strong>，即可把該台電腦瀏覽器中的 Token 徹底刪除。
         </div>
+        <div class="py-2.5">
+          <strong class="text-slate-800 block mb-0.5">Q4：上面申請token的github網址失效的話？</strong>
+          前往 GitHub 右上角頭像 → Settings → 最下方 Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic)。
+Note 填 AI-SW-Sync，權限只勾選 gist，按最下方產生並複製該 ghp_... 字串（頁面關閉後不會再顯示）。
+          </div>
       </div>
     </section>
 
