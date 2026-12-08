@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>操作說明書｜阿朝文獻筆記小幫手</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)">
+  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin>
+  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap)" rel="stylesheet">
+  <link rel="stylesheet" href="[https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css](https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css)">
   <script>
     tailwind.config = {
       theme: {
@@ -47,7 +47,7 @@
             阿朝文獻筆記小幫手｜操作說明書
           </h1>
           <p class="text-xs text-slate-500 hidden sm:block">
-            快速上手 Q1/Q2 期刊檢索、AI 導讀拆解、結構化筆記與匯出
+            Q1/Q2 頂刊 + TOAJ 檢索、API 金鑰安全保管、八段式 AI 拆解與雲端同步
           </p>
         </div>
       </div>
@@ -57,7 +57,7 @@
           <i class="fa-solid fa-cloud"></i>
           <span>雲端同步教學</span>
         </a>
-        <a href="ai4.html" class="px-3 py-1.5 rounded-xl bg-academic-blue text-white hover:opacity-90 transition text-xs font-semibold flex items-center gap-1.5 shadow-xs">
+        <a href="ai11.html" class="px-3 py-1.5 rounded-xl bg-academic-blue text-white hover:opacity-90 transition text-xs font-semibold flex items-center gap-1.5 shadow-xs">
           <i class="fa-solid fa-arrow-left"></i>
           <span>返回工作坊</span>
         </a>
@@ -78,7 +78,7 @@
           五分鐘掌握文獻閱讀與研究筆記工作流
         </h2>
         <p class="text-sm text-slate-600 leading-relaxed">
-          本工具專為「AI × 社會工作」跨領域研究設計，整合國際頂刊即時搜尋、結構化標籤分類（五大 AI 架構、EPIC 倫理模型、Janiesch 演算法分類）以及跨裝置雲端同步功能。
+          本工具專為「AI × 社會工作」與 Q1/Q2 跨領域研究設計，整合國際頂刊與 <strong>TOAJ 臺灣開放取用期刊</strong>檢索、<strong>BYOK 本地加密 API 金鑰</strong>、<strong>自訂分類領域</strong>以及跨裝置雲端同步功能。
         </p>
       </div>
       <a href="cloud_setup.html" class="shrink-0 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition flex items-center gap-2 shadow-sm">
@@ -87,36 +87,72 @@
       </a>
     </section>
 
-    <!-- 四大核心步驟 -->
+    <!-- 步驟零：Gemini API Key 本地安全設定 -->
+    <section class="flex flex-col gap-4">
+      <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
+        <span class="w-6 h-6 rounded-lg bg-amber-600 text-white text-xs flex items-center justify-center"><i class="fa-solid fa-key"></i></span>
+        <span>前置準備：設定個人 Gemini API Key（本地安全保管）</span>
+      </h3>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-3 text-xs text-slate-600 leading-relaxed">
+        <p>
+          若要啟用「一鍵繁中翻譯與架構解析」AI 導讀功能，請點擊右上角的 <strong>「API 金鑰」</strong> 按鈕輸入你自己的金鑰（可至 <a href="[https://aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)" target="_blank" class="text-academic-blue underline font-semibold">Google AI Studio</a> 免費申請）：
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
+            <div class="font-bold text-amber-950 mb-1"><i class="fa-solid fa-lock mr-1"></i> AES-256 本地加密</div>
+            設定保護密碼後，系統會透過瀏覽器原生 Web Crypto API 將金鑰加密成亂碼再存入本機，防止他人透過開發者工具窺探明文。
+          </div>
+          <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200">
+            <div class="font-bold text-sky-950 mb-1"><i class="fa-solid fa-laptop-code mr-1"></i> 公用電腦分頁模式</div>
+            勾選「僅暫存於目前分頁」後，金鑰只會留在 `sessionStorage`，只要關閉瀏覽器分頁就會自動銷毀。
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+            <div class="font-bold text-emerald-950 mb-1"><i class="fa-solid fa-shield-halved mr-1"></i> 絕不上傳雲端</div>
+            API 金鑰完全獨立保存於本機，<strong>絕對不會</strong>寫入 JSON 備份檔或上傳至 GitHub Gist。建議同時於 Google Cloud 後台設定「網域白名單（HTTP Referrer）」雙重防護。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 步驟一：檢索 -->
     <section class="flex flex-col gap-4">
       <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
         <span class="w-6 h-6 rounded-lg bg-academic-blue text-white text-xs flex items-center justify-center">1</span>
-        <span>步驟一：檢索 Q1/Q2 頂刊與前沿預印本</span>
+        <span>步驟一：檢索 Q1/Q2 頂刊、TOAJ 臺灣期刊與預印本</span>
       </h3>
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-700">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-slate-700">
         <div class="flex flex-col gap-2">
           <div class="font-bold text-academic-blue flex items-center gap-1.5">
             <i class="fa-solid fa-magnifying-glass"></i> 關鍵字與探索主題
           </div>
           <p class="text-xs text-slate-600 leading-relaxed">
-            在左側搜尋框輸入<strong>英文關鍵字</strong>（如 <code class="bg-slate-100 px-1.5 py-0.5 rounded">neuro-symbolic</code>、<code class="bg-slate-100 px-1.5 py-0.5 rounded">child welfare</code>），或直接點擊下方的「探索主題」快捷膠囊，系統會自動向 OpenAlex 與 arXiv 抓取最新文獻。
+            在左側搜尋框輸入<strong>中/英文關鍵字</strong>（如 <code class="bg-slate-100 px-1.5 py-0.5 rounded">neuro-symbolic</code>、<code class="bg-slate-100 px-1.5 py-0.5 rounded">社會工作 人工智慧</code>），或直接點擊「探索主題」快捷膠囊向 OpenAlex 與 arXiv 抓取文獻。
           </p>
         </div>
         <div class="flex flex-col gap-2">
           <div class="font-bold text-academic-blue flex items-center gap-1.5">
-            <i class="fa-solid fa-filter"></i> 期刊範圍與年份篩選
+            <i class="fa-solid fa-filter"></i> 頂刊聯集與 TOAJ 期刊
           </div>
           <p class="text-xs text-slate-600 leading-relaxed">
-            預設鎖定 13 本 AI 與社工領域 Q1/Q2 核心期刊聯集（如 <em>Nature Machine Intelligence</em>、<em>British Journal of Social Work</em>）。若想擴大搜尋範圍，可將下拉選單切換為「🌐 全球所有學術期刊」或「⚡ arXiv 最新預印本」。
+            預設鎖定 13 本 AI 與社工 Q1/Q2 頂刊及 6 本臺灣核心期刊（如《臺大社會工作學刊》、《社會政策與社會工作學刊》）。亦可切換為「全球所有學術期刊」或「arXiv 預印本」。
+          </p>
+        </div>
+        <div class="flex flex-col gap-2">
+          <div class="font-bold text-emerald-700 flex items-center gap-1.5">
+            <i class="fa-solid fa-plus-circle"></i> 手動匯入 TOAJ 文獻
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            若在國研院科政中心 <strong>TOAJ 平台</strong>找到尚未被國際索引收錄的中文論文，可點擊搜尋框下方的<strong>「手動匯入 TOAJ 文獻」</strong>，貼入標題、作者與摘要即可納入筆記庫。
           </p>
         </div>
       </div>
     </section>
 
+    <!-- 步驟二：沉浸式閱讀與八段式 AI 拆解 -->
     <section class="flex flex-col gap-4">
       <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
         <span class="w-6 h-6 rounded-lg bg-academic-blue text-white text-xs flex items-center justify-center">2</span>
-        <span>步驟二：沉浸式閱讀與 AI 導讀拆解</span>
+        <span>步驟二：沉浸式閱讀與八段式 AI 導讀拆解</span>
       </h3>
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-3 text-xs text-slate-600 leading-relaxed">
         <ul class="space-y-2.5">
@@ -126,28 +162,29 @@
           </li>
           <li class="flex items-start gap-2.5">
             <i class="fa-solid fa-check text-academic-teal mt-0.5"></i>
-            <span><strong>一鍵獲取原文與引用：</strong>點擊文獻後，可直接開啟期刊 DOI 連結、下載免費開放取用（Open Access PDF），或一鍵複製標準 <strong>APA 7th 引用格式</strong>。</span>
+            <span><strong>中英雙語 APA 7th 引用：</strong>點擊文獻後，可開啟期刊 DOI、TOAJ 專頁或免費 PDF，並一鍵複製標準 <strong>APA 7th 引用格式</strong>（自動偵測中文或英文論文套用對應標點）。</span>
           </li>
           <li class="flex items-start gap-2.5">
             <i class="fa-solid fa-check text-academic-teal mt-0.5"></i>
-            <span><strong>AI 探索性文獻導讀助手：</strong>點擊「一鍵繁中翻譯與架構解析」，系統會自動濃縮核心摘要，並依關鍵字特徵判定其所屬的 AI 五大領域與潛在社工倫理議題。</span>
+            <span><strong>八段式深度 AI 導讀：</strong>點擊「一鍵繁中翻譯與架構解析」，AI 會依序輸出：<strong>(1) 繁中核心摘要、(2) 研究方法（含問題意識、資料蒐集與分析、研究單元與倫理）、(3) 研究發現、(4) 結論與研究限制、(5) 歸屬核心領域、(6) 演算法技術分類、(7) 社工倫理分析、(8) 實務與未來啟發</strong>。</span>
           </li>
         </ul>
       </div>
     </section>
 
+    <!-- 步驟三：六維度結構化研究筆記與原始格式保留 -->
     <section class="flex flex-col gap-4">
       <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
         <span class="w-6 h-6 rounded-lg bg-academic-blue text-white text-xs flex items-center justify-center">3</span>
-        <span>步驟三：六維度結構化研究筆記</span>
+        <span>步驟三：六維度結構化研究筆記（完整保留原始排版格式）</span>
       </h3>
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-3">
         <p class="text-xs text-slate-600 leading-relaxed">
-          點擊文獻右上角的<strong>「收入文獻庫並做筆記」</strong>，或切換至「結構化研究筆記」分頁，所有輸入皆會<strong>即時自動儲存</strong>：
+          點擊<strong>「收入文獻庫並做筆記」</strong>，所有輸入皆會<strong>即時自動儲存</strong>，且在文獻庫列表與匯出時<strong>完整保留你紀錄時的換行、空行、條列與縮排格式（不壓縮排版）</strong>：
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
           <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-950">
-            <strong>1. AI 核心五大領域：</strong>機器學習、深度學習、知識表示與神經符號、自主代理與多智能體、具身智慧與世界模型。
+            <strong>1. 自訂／AI 核心領域分類：</strong>預設為五大 AI 架構，你可隨時點擊<strong>「編輯選項」</strong>或文獻庫的<strong>「自訂領域」</strong>新增、改名或刪除分類，筆記按鈕與文獻庫篩選列會即時同步更新。
           </div>
           <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-950">
             <strong>2. 社工實務與跨學科：</strong>涵蓋微視、中介、鉅視層面、EPIC 社區賦權，以及量子計算與神經生理連結。
@@ -162,6 +199,7 @@
       </div>
     </section>
 
+    <!-- 步驟四：文獻庫篩選、匯出與雲端同步 -->
     <section class="flex flex-col gap-4">
       <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
         <span class="w-6 h-6 rounded-lg bg-academic-blue text-white text-xs flex items-center justify-center">4</span>
@@ -171,15 +209,15 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1"><i class="fa-brands fa-markdown text-academic-blue mr-1"></i> 匯出 Markdown</div>
-            將所有收藏文獻、APA 7 書目、倫理標籤與個人筆記彙整成單一 <code class="bg-white px-1 rounded">.md</code> 檔，可直接匯入 Notion、Obsidian 或 Word 撰寫論文。
+            將所有收藏文獻、APA 7 書目、倫理標籤與原汁原味排版的個人筆記彙整成單一 <code class="bg-white px-1 rounded">.md</code> 檔，可直接匯入 Notion、Obsidian 或 Word。
           </div>
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1"><i class="fa-solid fa-file-code text-amber-600 mr-1"></i> 手動備份 / 還原 JSON</div>
-            若不使用雲端同步，可隨時下載 <code class="bg-white px-1 rounded">.json</code> 完整資料庫檔案存於隨身碟或 Google Drive，需要時再按「還原 JSON」匯入。
+            本機採用大容量 IndexedDB 儲存（突破 5MB 限制）。你仍可隨時下載 <code class="bg-white px-1 rounded">.json</code> 完整備份檔存於隨身碟或雲端硬碟，需要時再按「還原 JSON」匯入。
           </div>
           <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
             <div class="font-bold text-emerald-900 mb-1"><i class="fa-solid fa-cloud text-emerald-600 mr-1"></i> GitHub Gist 雲端自動同步</div>
-            只需設定一次金鑰，電腦與手機打開網頁就會自動讀取與上傳最新筆記，免去手動傳檔麻煩。<a href="cloud_setup.html" class="text-academic-blue font-bold underline ml-1">點此看設定教學 →</a>
+            只需設定一次 Gist ID 與 Token，電腦與手機打開網頁就會自動讀取與上傳最新筆記，免去手動傳檔麻煩。<a href="cloud_setup.html" class="text-academic-blue font-bold underline ml-1">點此看設定教學 →</a>
           </div>
         </div>
       </div>
