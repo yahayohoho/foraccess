@@ -807,7 +807,7 @@
       </div>
 
       <p class="text-xs text-muted-theme leading-relaxed">
-        金鑰僅儲存在您目前瀏覽器的本機空間（localStorage），不會寫入網頁原始碼。設定完成後，每次修改筆記都會自動同步至您的私密 Gist。
+        金鑰僅儲存在您目前瀏覽器的本機空間（localStorage），不會寫入網頁原始碼。設定完成後，每次修改筆記或自訂領域都會自動同步至您的私密 Gist。
       </p>
 
       <div class="flex flex-col gap-2.5">
@@ -976,7 +976,7 @@
     let lastTotalResults = 0;
 
     // =========================================================================
-    // 1A. CUSTOM DOMAINS MANAGER (同步筆記標籤與文獻庫篩選列)
+    // 1A. CUSTOM DOMAINS MANAGER (同步筆記標籤、文獻庫篩選列與雲端 Gist)
     // =========================================================================
     function getCustomDomains() {
       try {
@@ -1072,7 +1072,8 @@
       renderDynamicDomainUI();
       renderLibraryList();
       closeDomainManagerModal();
-      showToast('已更新自訂領域分類與篩選列！', 'success');
+      schedulePushToGist();
+      showToast('已更新自訂領域分類並同步至雲端！', 'success');
     }
 
     function resetDefaultDomains() {
@@ -1081,7 +1082,8 @@
       renderDynamicDomainUI();
       renderLibraryList();
       closeDomainManagerModal();
-      showToast('已恢復為預設五大 AI 領域', 'info');
+      schedulePushToGist();
+      showToast('已恢復為預設五大 AI 領域並同步至雲端', 'info');
     }
 
     // =========================================================================
@@ -1358,7 +1360,7 @@
     }
 
     // =========================================================================
-    // 1B. GITHUB GIST CLOUD SYNC ENGINE
+    // 1B. GITHUB GIST CLOUD SYNC ENGINE (支援同步 _customDomains + library)
     // =========================================================================
     function getSyncConfig() {
       try {
@@ -1455,9 +1457,22 @@
           }
 
           if (rawContent) {
-            const remoteData = JSON.parse(rawContent);
-            if (remoteData && typeof remoteData === 'object' && !Array.isArray(remoteData)) {
-              savedLibrary = { ...savedLibrary, ...remoteData };
+            const remoteParsed = JSON.parse(rawContent);
+            if (remoteParsed && typeof remoteParsed === 'object' && !Array.isArray(remoteParsed)) {
+              // 1. 若雲端有自訂領域設定，同步覆蓋本機並重繪畫面
+              if (Array.isArray(remoteParsed._customDomains) && remoteParsed._customDomains.length > 0) {
+                localStorage.setItem(DOMAIN_CONFIG_KEY, JSON.stringify(remoteParsed._customDomains));
+                renderDynamicDomainUI();
+              }
+
+              // 2. 相容新版 { _customDomains, library } 與舊版純文獻物件格式
+              const remoteLib = (remoteParsed.library && typeof remoteParsed.library === 'object')
+                ? remoteParsed.library
+                : remoteParsed;
+
+              delete remoteLib._customDomains;
+
+              savedLibrary = { ...savedLibrary, ...remoteLib };
               await saveLocalOnly();
               renderLibraryList();
               renderResultsList();
@@ -1469,7 +1484,7 @@
           }
         }
         updateSyncStatusUI('ok');
-        if (showNotify) showToast('已從 GitHub Gist 同步最新文獻庫！', 'success');
+        if (showNotify) showToast('已從 GitHub Gist 同步最新文獻庫與篩選領域！', 'success');
       } catch (err) {
         updateSyncStatusUI('error');
         if (showNotify) showToast('雲端讀取失敗，請檢查 Gist ID 與 Token 權限', 'error');
@@ -1484,6 +1499,11 @@
       clearTimeout(syncDebounceTimer);
       syncDebounceTimer = setTimeout(async () => {
         try {
+          const syncPayload = {
+            _customDomains: getCustomDomains(),
+            library: savedLibrary
+          };
+
           const res = await fetch(`https://api.github.com/gists/${gistId}`, {
             method: 'PATCH',
             headers: {
@@ -1494,7 +1514,7 @@
             body: JSON.stringify({
               files: {
                 [GIST_FILENAME]: {
-                  content: JSON.stringify(savedLibrary)
+                  content: JSON.stringify(syncPayload)
                 }
               }
             })
@@ -1577,7 +1597,6 @@
         }
       });
 
-      // Assemble OpenAlex boolean query string
       let openAlexQuery = '';
       if (mainKw) {
         openAlexQuery = extraClauses.length > 0 ? `(${mainKw})` : mainKw;
@@ -1590,7 +1609,6 @@
         }
       });
 
-      // Update active indicator dot
       const dot = document.getElementById('adv-active-dot');
       if (dot) {
         if (author || extraClauses.length > 0) {
@@ -1614,7 +1632,6 @@
       previewEl.textContent = parts.length > 0 ? parts.join(' ＋ ') : '（請輸入關鍵字或作者）';
     }
 
-    // 點擊任一作者直接跳轉搜尋該作者文獻
     function searchByAuthor(authorName) {
       if (!authorName || authorName === 'Unknown Author' || authorName === '臺灣學者') return;
 
@@ -1734,7 +1751,6 @@
         filters.push(`publication_year:${yearVal}`);
       }
       if (author) {
-        // OpenAlex supports raw_author_name.search for direct author name matching
         const sanitizedAuthor = author.replace(/,/g, ' ').trim();
         filters.push(`raw_author_name.search:${sanitizedAuthor}`);
       }
@@ -1910,7 +1926,6 @@
           ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
           : 'bg-amber-500/15 text-amber-800 dark:text-amber-300';
 
-        // Clickable author buttons inside card
         const authorLinksHTML = paper.authors.slice(0, 3).map(authorName => `
           <button
             type="button"
@@ -2049,7 +2064,6 @@
       document.getElementById('detail-citations').textContent = paper.citations > 0 ? `• 被引用 ${paper.citations} 次` : '';
       document.getElementById('detail-title').textContent = paper.title;
 
-      // Render clickable author chips in Reader View
       const authorsEl = document.getElementById('detail-authors');
       authorsEl.innerHTML = paper.authors.map(authorName => `
         <button
@@ -2646,9 +2660,13 @@
     }
 
     function exportJSON() {
-      const dataStr = JSON.stringify(savedLibrary, null, 2);
+      const payload = {
+        _customDomains: getCustomDomains(),
+        library: savedLibrary
+      };
+      const dataStr = JSON.stringify(payload, null, 2);
       downloadFile(dataStr, `AI_SW_Library_Backup_${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
-      showToast('已下載 JSON 備份檔，可傳送至手機或另一台電腦還原', 'success');
+      showToast('已下載 JSON 備份檔（含自訂篩選領域與文獻筆記）', 'success');
     }
 
     function importJSON(event) {
@@ -2660,11 +2678,21 @@
       reader.onload = async function(e) {
         try {
           const text = e.target.result;
-          const imported = JSON.parse(text);
+          const parsed = JSON.parse(text);
 
-          if (!imported || typeof imported !== 'object' || Array.isArray(imported)) {
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
             throw new Error('Invalid JSON structure');
           }
+
+          // 若備份檔內含自訂領域設定，一併還原
+          if (Array.isArray(parsed._customDomains) && parsed._customDomains.length > 0) {
+            localStorage.setItem(DOMAIN_CONFIG_KEY, JSON.stringify(parsed._customDomains));
+            renderDynamicDomainUI();
+          }
+
+          // 相容新版 { _customDomains, library } 與舊版純文獻物件格式
+          const imported = parsed.library && typeof parsed.library === 'object' ? parsed.library : parsed;
+          delete imported._customDomains;
 
           let importedCount = 0;
           for (const [id, entry] of Object.entries(imported)) {
@@ -2694,7 +2722,7 @@
               updateSaveButtonUI();
               populateNoteEditor();
             }
-            showToast(`成功還原並匯入 ${importedCount} 篇文獻筆記！`, 'success');
+            showToast(`成功還原 ${importedCount} 篇文獻筆記與篩選領域！`, 'success');
           }
         } catch (err) {
           showToast('JSON 檔案解析失敗，請確認檔案未損毀', 'error');
