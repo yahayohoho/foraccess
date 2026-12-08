@@ -818,6 +818,167 @@
     const IDB_KEY = 'main_library';
     const GIST_CONFIG_KEY = 'ai_sw_gist_sync_config_v1';
     const GIST_FILENAME = 'library.json';
+    const GEMINI_KEY_STORAGE = 'ai_sw_gemini_key_secure_v1';
+    let unlockedMemoryApiKey = ''; // 僅存於記憶體中，重新整理後若為加密狀態需解鎖
+
+    // 使用 Web Crypto API 進行 AES-GCM 本地加密
+    async function encryptTextWithPin(plainText, pin) {
+      const enc = new TextEncoder();
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt']
+      );
+      const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plainText));
+      return JSON.stringify({
+        encrypted: true,
+        salt: btoa(String.fromCharCode(...salt)),
+        iv: btoa(String.fromCharCode(...iv)),
+        data: btoa(String.fromCharCode(...new Uint8Array(encrypted)))
+      });
+    }
+
+    async function decryptTextWithPin(payloadJson, pin) {
+      const payload = JSON.parse(payloadJson);
+      const enc = new TextEncoder();
+      const dec = new TextDecoder();
+      const salt = Uint8Array.from(atob(payload.salt), c => c.charCodeAt(0));
+      const iv = Uint8Array.from(atob(payload.iv), c => c.charCodeAt(0));
+      const data = Uint8Array.from(atob(payload.data), c => c.charCodeAt(0));
+
+      const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt']
+      );
+      const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+      return dec.decode(decrypted);
+    }
+
+    function updateApiKeyStatusUI() {
+      const icon = document.getElementById('api-key-icon');
+      const label = document.getElementById('api-key-label');
+      if (!icon || !label) return;
+
+      const raw = sessionStorage.getItem(GEMINI_KEY_STORAGE) || localStorage.getItem(GEMINI_KEY_STORAGE);
+
+      if (unlockedMemoryApiKey) {
+        icon.className = 'fa-solid fa-key text-emerald-500';
+        label.textContent = '已備妥 API';
+      } else if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed.encrypted) {
+            icon.className = 'fa-solid fa-lock text-amber-500';
+            label.textContent = '已加密鎖定';
+          } else {
+            unlockedMemoryApiKey = parsed.data;
+            icon.className = 'fa-solid fa-key text-emerald-500';
+            label.textContent = '已備妥 API';
+          }
+        } catch {
+          icon.className = 'fa-solid fa-key text-muted-theme';
+          label.textContent = '設定 API';
+        }
+      } else {
+        icon.className = 'fa-solid fa-key text-muted-theme';
+        label.textContent = '設定 API';
+      }
+    }
+
+    function openApiKeyModal() {
+      const modal = document.getElementById('apikey-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeApiKeyModal() {
+      const modal = document.getElementById('apikey-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function saveApiKeyConfig() {
+      const rawKey = document.getElementById('input-gemini-key').value.trim();
+      const pin = document.getElementById('input-gemini-pin').value.trim();
+      const sessionOnly = document.getElementById('chk-session-only').checked;
+
+      if (!rawKey) {
+        showToast('請輸入 Gemini API Key', 'error');
+        return;
+      }
+
+      // 先清除舊設定
+      localStorage.removeItem(GEMINI_KEY_STORAGE);
+      sessionStorage.removeItem(GEMINI_KEY_STORAGE);
+      unlockedMemoryApiKey = rawKey;
+
+      let storedPayload;
+      if (pin) {
+        storedPayload = await encryptTextWithPin(rawKey, pin);
+      } else {
+        storedPayload = JSON.stringify({ encrypted: false, data: rawKey });
+      }
+
+      if (sessionOnly) {
+        sessionStorage.setItem(GEMINI_KEY_STORAGE, storedPayload);
+      } else {
+        localStorage.setItem(GEMINI_KEY_STORAGE, storedPayload);
+      }
+
+      document.getElementById('input-gemini-key').value = '';
+      document.getElementById('input-gemini-pin').value = '';
+      updateApiKeyStatusUI();
+      closeApiKeyModal();
+      showToast(pin ? 'API Key 已透過 AES-256 加密並安全儲存於本機！' : 'API Key 已儲存於本機瀏覽器！', 'success');
+    }
+
+    function clearSavedApiKey() {
+      unlockedMemoryApiKey = '';
+      localStorage.removeItem(GEMINI_KEY_STORAGE);
+      sessionStorage.removeItem(GEMINI_KEY_STORAGE);
+      document.getElementById('input-gemini-key').value = '';
+      document.getElementById('input-gemini-pin').value = '';
+      updateApiKeyStatusUI();
+      closeApiKeyModal();
+      showToast('已從本機徹底清除 API Key', 'info');
+    }
+
+    // 供 analyzePaperWithAI() 呼叫以取得金鑰
+    async function getActiveGeminiApiKey() {
+      if (unlockedMemoryApiKey) return unlockedMemoryApiKey;
+
+      const raw = sessionStorage.getItem(GEMINI_KEY_STORAGE) || localStorage.getItem(GEMINI_KEY_STORAGE);
+      if (!raw) return '';
+
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.encrypted) {
+          unlockedMemoryApiKey = parsed.data;
+          return parsed.data;
+        }
+
+        // 若有加密，跳出提示請使用者輸入解鎖密碼
+        const pin = prompt('請輸入您設定的本地加密保護密碼以解鎖 Gemini API Key：');
+        if (!pin) return '';
+
+        const decrypted = await decryptTextWithPin(raw, pin);
+        unlockedMemoryApiKey = decrypted;
+        updateApiKeyStatusUI();
+        return decrypted;
+      } catch (e) {
+        showToast('密碼錯誤或金鑰損毀，無法解鎖 API Key', 'error');
+        return '';
+      }
+    }
     
     
     
