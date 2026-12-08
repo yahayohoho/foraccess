@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>雲端同步設定教學｜一步步連接 GitHub Gist</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif'],
+          },
+          colors: {
+            paper: '#FAF9F6',
+            ink: '#1E293B',
+            academic: {
+              blue: '#0F4C81',
+              teal: '#0D9488',
+              amber: '#B45309',
+              rose: '#BE123C'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-paper text-ink font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-4 py-3.5 shadow-xs">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-academic-teal text-white flex items-center justify-center shadow-xs shrink-0">
+          <i class="fa-solid fa-cloud-arrow-up text-base"></i>
+        </div>
+        <div>
+          <h1 class="font-serif font-bold text-base sm:text-lg leading-tight">
+            跨裝置雲端同步｜一步步設定教學
+          </h1>
+          <p class="text-xs text-slate-500 hidden sm:block">
+            使用免費 GitHub Secret Gist 讓電腦與手機自動共用同一份文獻資料庫
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="guide.html" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition text-xs font-semibold flex items-center gap-1.5">
+          <i class="fa-solid fa-book"></i>
+          <span>操作說明書</span>
+        </a>
+        <a href="ai4.html" class="px-3 py-1.5 rounded-xl bg-academic-blue text-white hover:opacity-90 transition text-xs font-semibold flex items-center gap-1.5 shadow-xs">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>返回工作坊</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-8 flex flex-col gap-6">
+
+    <!-- 原理與安全性說明 -->
+    <div class="bg-sky-900/5 border border-academic-blue/20 rounded-2xl p-4 sm:p-5 flex items-start gap-3">
+      <i class="fa-solid fa-shield-halved text-academic-blue text-xl mt-0.5 shrink-0"></i>
+      <div class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <strong class="text-academic-blue">為什麼安全又免費？</strong><br>
+        我們利用你現有的 GitHub 帳號建立一個<strong>「私密 Gist（Secret Gist）」</strong>當作雲端硬碟，專門存放你的文獻筆記 JSON。你的存取金鑰（Token）<strong>只會儲存在你自己的瀏覽器裡</strong>，不會公開寫在網頁程式碼中，他人完全無法讀取或修改你的筆記。
+      </div>
+    </div>
+
+    <!-- STEP 1 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col gap-3.5">
+      <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+        <span class="px-3 py-1 rounded-full bg-academic-blue text-white text-xs font-bold">STEP 1</span>
+        <h2 class="font-serif font-bold text-lg text-slate-900">建立私密 Gist 並取得 32 碼「Gist ID」</h2>
+      </div>
+
+      <ol class="space-y-3 text-xs sm:text-sm text-slate-700 list-decimal list-inside leading-relaxed">
+        <li>
+          登入 GitHub 後，開啟新分頁前往：<a href="https://gist.github.com/" target="_blank" rel="noopener noreferrer" class="text-academic-blue font-bold underline">https://gist.github.com/ <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i></a>
+        </li>
+        <li>
+          在 <strong>Filename including extension...</strong> 欄位，精準輸入檔名（大小寫須完全一致）：
+          <div class="mt-1.5 flex items-center gap-2">
+            <code id="copy-filename" class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-300 font-mono text-xs font-bold text-slate-900">library.json</code>
+            <button onclick="copyText('library.json', this)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-xs hover:bg-slate-700 transition">
+              <i class="fa-regular fa-copy mr-1"></i>複製檔名
+            </button>
+          </div>
+        </li>
+        <li>
+          在下方最大的內容輸入框中，輸入一對大括號作為初始空白資料庫：
+          <div class="mt-1.5 flex items-center gap-2">
+            <code class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-300 font-mono text-xs font-bold text-slate-900">{}</code>
+            <button onclick="copyText('{}', this)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-xs hover:bg-slate-700 transition">
+              <i class="fa-regular fa-copy mr-1"></i>複製 {}
+            </button>
+          </div>
+        </li>
+        <li>
+          點擊右下角綠色按鈕 <strong>Create secret gist</strong>（請務必選 Secret，不要選 Public）。
+        </li>
+        <li>
+          建立完成後，看瀏覽器上方的<strong>網址列</strong>，複製最後面那串<strong>32 個字元的英數字亂碼</strong>，這就是你的 <strong>Gist ID</strong>：
+          <div class="mt-2 p-3 rounded-xl bg-amber-50 border border-amber-200 font-mono text-xs break-all">
+            <span class="text-slate-400">https://gist.github.com/yahayohoho/</span><span class="bg-amber-300/70 text-amber-950 font-bold px-1 rounded">a1b2c3d4e5f67890abcdef1234567890</span>
+            <div class="font-sans text-[11px] text-amber-800 mt-1.5">
+              ⚠️ 注意：不是你自己取的筆記標題（例如 notea8），而是網址斜線後面這串 32 碼系統自動產生的 ID！
+            </div>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col gap-3.5">
+      <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+        <span class="px-3 py-1 rounded-full bg-academic-blue text-white text-xs font-bold">STEP 2</span>
+        <h2 class="font-serif font-bold text-lg text-slate-900">產生專屬的「Personal Access Token」通行證</h2>
+      </div>
+
+      <ol class="space-y-3 text-xs sm:text-sm text-slate-700 list-decimal list-inside leading-relaxed">
+        <li>
+          前往 GitHub 的傳統金鑰產生頁面：<a href="https://github.com/settings/tokens/new" target="_blank" rel="noopener noreferrer" class="text-academic-blue font-bold underline">https://github.com/settings/tokens/new <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i></a>
+        </li>
+        <li>
+          <strong>Note（備註名稱）：</strong>隨意填寫方便辨識即可，例如 <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">AI-SW-Notes</code>。
+        </li>
+        <li>
+          <strong>Expiration（有效期限）：</strong>建議選擇 <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">No expiration</code>（永不過期）或 <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">90 days</code>，避免論文寫到一半突然失效。
+        </li>
+        <li>
+          <strong>Select scopes（勾選權限 — 最重要一步）：</strong><br>
+          往下滑找到 <strong><code class="bg-emerald-100 text-emerald-900 px-1.5 py-0.5 rounded font-mono text-xs">gist</code>（Create gists）</strong>，<strong>只勾選這一個框框</strong>，其他所有權限都不要勾！
+        </li>
+        <li>
+          滑到頁面最底部點擊綠色按鈕 <strong>Generate token</strong>。
+        </li>
+        <li>
+          畫面上會出現一串以 <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs font-bold">ghp_</code> 開頭的綠色密碼，請<strong>立刻複製並妥善保存</strong>（關閉網頁後 GitHub 就不會再顯示這串密碼）。
+        </li>
+      </ol>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col gap-3.5">
+      <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+        <span class="px-3 py-1 rounded-full bg-academic-teal text-white text-xs font-bold">STEP 3</span>
+        <h2 class="font-serif font-bold text-lg text-slate-900">在電腦與手機上完成綁定</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col gap-2">
+          <div class="font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-laptop text-academic-blue"></i> 1. 先在電腦端綁定（上傳現有筆記）
+          </div>
+          <p class="text-xs text-slate-600">
+            回到工作坊網頁，點擊右上角的<strong>「設定雲端」</strong>按鈕，貼上剛剛取得的 <strong>32 碼 Gist ID</strong> 與 <strong>ghp_ 開頭的 Token</strong>，按下「儲存並同步」。系統會自動把你電腦裡既有的文獻筆記推上雲端，右上角圖示會變成綠色的<strong>「已同步」</strong>。
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col gap-2">
+          <div class="font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-mobile-screen-button text-academic-teal"></i> 2. 再用手機打開同一網址綁定
+          </div>
+          <p class="text-xs text-slate-600">
+            在手機瀏覽器打開你的 GitHub Pages 網址，同樣點擊右上角的雲端圖示，貼上同一組 <strong>Gist ID</strong> 與 <strong>Token</strong> 並按下儲存，手機畫面就會瞬間載入你在電腦整理的所有文獻庫！
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 常見問題排解 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col gap-3">
+      <h3 class="font-serif font-bold text-base text-slate-900 flex items-center gap-2">
+        <i class="fa-solid fa-wrench text-amber-600"></i>
+        <span>常見問題排解</span>
+      </h3>
+      <div class="divide-y divide-slate-100 text-xs text-slate-600">
+        <div class="py-2.5">
+          <strong class="text-slate-800 block mb-0.5">Q1：右上角顯示紅色的「同步失敗」怎麼辦？</strong>
+          請檢查三件事：(1) Gist ID 是否為網址最後面的 32 位英數字；(2) Gist 裡的檔名是否為小寫 <code class="bg-slate-100 px-1 rounded">library.json</code>；(3) Token 產生時是否有勾選 <code class="bg-slate-100 px-1 rounded">gist</code> 權限。
+        </div>
+        <div class="py-2.5">
+          <strong class="text-slate-800 block mb-0.5">Q2：打字寫筆記時需要手動按儲存嗎？</strong>
+          不需要。每次勾選標籤或修改文字後，只要停頓 <strong>1.5 秒</strong>，系統就會自動在背景將最新資料推送到 GitHub Gist，看到右上角出現綠色勾勾即代表雲端備份完成。
+        </div>
+        <div class="py-2.5">
+          <strong class="text-slate-800 block mb-0.5">Q3：如果我在公用電腦使用怎麼辦？</strong>
+          在公用電腦使用完畢後，請點開右上角「已同步」視窗，點擊左下角的紅色<strong>「清除設定」</strong>，即可把該台電腦瀏覽器中的 Token 徹底刪除。
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-4 px-4 text-center text-xs text-slate-500">
+    阿朝文獻筆記小幫手 • 雲端同步設定指南
+  </footer>
+
+  <script>
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        const originalHTML = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-check mr-1"></i>已複製';
+        btn.classList.replace('bg-slate-800', 'bg-emerald-700');
+        setTimeout(() => {
+          btn.innerHTML = originalHTML;
+          btn.classList.replace('bg-emerald-700', 'bg-slate-800');
+        }, 1800);
+      });
+    }
+  </script>
+</body>
+</html>
