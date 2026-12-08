@@ -47,7 +47,7 @@
             阿朝文獻筆記小幫手｜操作說明書
           </h1>
           <p class="text-xs text-slate-500 hidden sm:block">
-            Q1/Q2 頂刊 + TOAJ 檢索、API 金鑰安全保管、八段式 AI 拆解與雲端同步
+            布林進階檢索、作者追蹤、八段式 AI 拆解、結構化筆記與雲端同步
           </p>
         </div>
       </div>
@@ -75,10 +75,10 @@
           <i class="fa-solid fa-graduation-cap"></i> 加油！奧力給一定要畢業
         </span>
         <h2 class="font-serif font-bold text-xl sm:text-2xl text-slate-900">
-          五分鐘掌握文獻閱讀與研究筆記工作流
+          五分鐘掌握文獻檢索、AI 導讀與研究筆記工作流
         </h2>
         <p class="text-sm text-slate-600 leading-relaxed">
-          本工具專為「AI × 社會工作」跨領域研究設計，整合國際頂刊與 <strong>TOAJ 臺灣開放取用期刊</strong>即時搜尋、<strong>個人 Gemini API 金鑰本地加密</strong>、自訂分類標籤（核心領域、EPIC 倫理模型、Janiesch 演算法分類）以及跨裝置雲端同步功能。
+          本工具專為「AI × 社會工作」跨領域研究設計，整合國際 Q1/Q2 頂刊、<strong>TOAJ 臺灣開放取用期刊</strong>與 <strong>arXiv 預印本</strong>即時檢索，支援布林邏輯與學者追蹤、<strong>個人 Gemini API 金鑰本地加密</strong>、自訂分類標籤以及跨裝置雲端同步功能。
         </p>
       </div>
       <a href="cloud_setup.html" class="shrink-0 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition flex items-center gap-2 shadow-sm">
@@ -95,12 +95,12 @@
       </h3>
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-3 text-xs text-slate-600 leading-relaxed">
         <p>
-          若要啟用「一鍵繁中翻譯與架構解析」AI 導讀功能，請點擊右上角的 <strong>「API 金鑰」</strong> 按鈕輸入你自己的金鑰（可至 <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-academic-blue underline font-semibold">Google AI Studio</a> 免費申請）：
+          若要啟用「一鍵繁中翻譯與架構解析」AI 導讀功能，請點擊右上角的 <strong>「API 金鑰」</strong> 按鈕輸入您的金鑰（可至 <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-academic-blue underline font-semibold">Google AI Studio</a> 免費申請；若未設定，系統仍會提供離線版關鍵字架構模板）：
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
-            <div class="font-bold text-amber-950 mb-1"><i class="fa-solid fa-lock mr-1"></i> 理論上會加密(如果加密還有用的話)</div>
-            設定保護密碼後，系統會將金鑰加密再存入本機(也可以不填比較省事)，每次開啟頁面需輸入密碼解鎖。
+            <div class="font-bold text-amber-950 mb-1"><i class="fa-solid fa-lock mr-1"></i> AES-GCM 本地加密</div>
+            設定保護密碼後，系統會透過 PBKDF2 與 AES-GCM 加密金鑰再存入本機（留空則以明文存於本機），每次重開網頁需輸入密碼解鎖。
           </div>
           <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200">
             <div class="font-bold text-sky-950 mb-1"><i class="fa-solid fa-laptop-code mr-1"></i> 公用電腦分頁模式</div>
@@ -108,50 +108,71 @@
           </div>
           <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
             <div class="font-bold text-emerald-950 mb-1"><i class="fa-solid fa-shield-halved mr-1"></i> 絕不上傳雲端</div>
-            API 金鑰完全獨立保存於本機，<strong>絕對不會</strong>寫入 JSON 備份檔或上傳至 GitHub Gist。建議擔心的話到 Google Cloud 後台設定「網域白名單（HTTP Referrer）」雙重防護。
+            API 金鑰完全獨立保存於本機，<strong>絕對不會</strong>寫入 JSON 備份檔或上傳至 GitHub Gist，確保個人額度安全。
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 四大核心步驟 -->
+    <!-- 步驟一：檢索與篩選 -->
     <section class="flex flex-col gap-4">
       <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
         <span class="w-6 h-6 rounded-lg bg-academic-blue text-white text-xs flex items-center justify-center">1</span>
-        <span>步驟一：檢索 Q1/Q2 頂刊、TOAJ 臺灣期刊與前沿預印本</span>
+        <span>步驟一：基礎與進階布林檢索、作者追蹤與期刊篩選</span>
       </h3>
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-slate-700">
-        <div class="flex flex-col gap-2">
-          <div class="font-bold text-academic-blue flex items-center gap-1.5">
-            <i class="fa-solid fa-magnifying-glass"></i> 關鍵字與探索主題
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-4 text-sm text-slate-700">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <div class="font-bold text-academic-blue flex items-center gap-1.5">
+              <i class="fa-solid fa-magnifying-glass"></i> 1. 主關鍵字與探索主題
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              在左側搜尋框輸入<strong>中/英文關鍵字</strong>，或點擊「探索主題」快捷膠囊（如「🇹🇼 臺灣社工與 AI」、「神經符號 AI」），即可向 OpenAlex 與 arXiv 即時抓取每頁 25 筆最新文獻，並可透過列表底部的<strong>「上一頁 / 下一頁」</strong>翻閱完整結果。
+            </p>
           </div>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            在左側搜尋框輸入<strong>中/英文關鍵字</strong>（如 <code class="bg-slate-100 px-1.5 py-0.5 rounded">neuro-symbolic</code>、<code class="bg-slate-100 px-1.5 py-0.5 rounded">社會工作 人工智慧</code>），或直接點擊「探索主題」快捷膠囊向 OpenAlex 與 arXiv 抓取最新文獻。
-          </p>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="font-bold text-academic-blue flex items-center gap-1.5">
+              <i class="fa-solid fa-sliders"></i> 2. 布林邏輯（AND / OR）進階檢索
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              點擊搜尋框旁的<strong>「進階」</strong>按鈕，可展開多條件面板並點擊<strong>「+ 新增關鍵字」</strong>，自由組合 <code class="bg-slate-100 px-1 rounded">AND (且)</code> 與 <code class="bg-slate-100 px-1 rounded">OR (或)</code> 條件，下方會即時顯示「檢索式預覽」供核對。
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="font-bold text-academic-teal flex items-center gap-1.5">
+              <i class="fa-solid fa-user-pen"></i> 3. 指定作者搜尋與一鍵學者追蹤
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              可在「進階」面板輸入中英文作者姓名（如 <code class="bg-slate-100 px-1 rounded">Reamer</code>、<code class="bg-slate-100 px-1 rounded">Boetto</code>）；更方便的是，<strong>直接點擊任一篇文獻卡片或閱讀區內的「作者名字」</strong>，系統會自動切換至全庫不限年份模式並檢索該學者的所有著作。
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="font-bold text-academic-blue flex items-center gap-1.5">
+              <i class="fa-solid fa-filter"></i> 4. 選擇目標期刊、年份與排序
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              支援切換四大來源：<strong>「★ 全部推薦 Q1/Q2 + TOAJ 頂刊聯集」</strong>（13 本國際頂刊 + 6 本臺灣核心期刊）、<strong>「🇹🇼 TOAJ 臺灣開放取用期刊聯集」</strong>、<strong>「🌐 全球所有學術期刊」</strong>與<strong>「⚡ arXiv 最新預印本」</strong>，亦可指定單一期刊、年份區間及引用數排序。
+            </p>
+          </div>
         </div>
-        <div class="flex flex-col gap-2">
-          <div class="font-bold text-academic-blue flex items-center gap-1.5">
-            <i class="fa-solid fa-filter"></i> 頂刊與 TOAJ 臺灣期刊篩選
+
+        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
+          <div class="text-emerald-950 leading-relaxed">
+            <strong><i class="fa-solid fa-plus-circle text-emerald-700 mr-1"></i> 手動匯入 TOAJ 文獻：</strong>
+            在國研院科政中心 <strong>TOAJ 平台</strong>找到尚未被國際索引收錄的中文論文時，點擊搜尋框下方的<strong>「手動匯入 TOAJ 文獻」</strong>，貼入標題、作者與摘要即可直接收入文獻庫。
           </div>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            預設鎖定 13 本 AI 與社工 Q1/Q2 頂刊及 6 本臺灣核心期刊（如《臺大社會工作學刊》、《社會政策與社會工作學刊》）。亦可切換為「🌐 全球所有學術期刊」或「⚡ arXiv 最新預印本」。
-          </p>
-        </div>
-        <div class="flex flex-col gap-2">
-          <div class="font-bold text-emerald-700 flex items-center gap-1.5">
-            <i class="fa-solid fa-plus-circle"></i> 手動匯入 TOAJ 文獻
-          </div>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            在國研院科政中心 <strong>TOAJ 平台</strong>找到尚未被國際索引收錄的中文論文時，可點擊搜尋框下方的<strong>「手動匯入 TOAJ 文獻」</strong>，貼入標題、作者與摘要即可納入筆記庫。
-          </p>
         </div>
       </div>
     </section>
 
+    <!-- 步驟二：閱讀與 AI 拆解 -->
     <section class="flex flex-col gap-4">
       <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
         <span class="w-6 h-6 rounded-lg bg-academic-blue text-white text-xs flex items-center justify-center">2</span>
-        <span>步驟二：沉浸式閱讀與八段式 AI 導讀拆解</span>
+        <span>步驟二：沉浸式閱讀、八段式 AI 導讀與一鍵匯入筆記</span>
       </h3>
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-3 text-xs text-slate-600 leading-relaxed">
         <ul class="space-y-2.5">
@@ -161,28 +182,33 @@
           </li>
           <li class="flex items-start gap-2.5">
             <i class="fa-solid fa-check text-academic-teal mt-0.5"></i>
-            <span><strong>一鍵獲取原文與雙語引用：</strong>點擊文獻後，可直接開啟期刊 DOI、TOAJ 期刊專頁、下載免費開放取用（Open Access PDF），或一鍵複製標準 <strong>APA 7th 引用格式</strong>（自動偵測中英文套用對應標點）。</span>
+            <span><strong>一鍵獲取原文與雙語 APA 7 引用：</strong>點擊文獻後，可直接開啟期刊 DOI、TOAJ 期刊專頁、下載免費開放取用（Open Access PDF），或點擊<strong>「複製 APA 7 引用格式」</strong>（系統會自動偵測中英文文獻並套用對應的全形/半形標點）。</span>
           </li>
           <li class="flex items-start gap-2.5">
             <i class="fa-solid fa-check text-academic-teal mt-0.5"></i>
-            <span><strong>八段式深度 AI 導讀助手：</strong>點擊「一鍵繁中翻譯與架構解析」，AI 會依序輸出：<strong>(1) 繁中核心摘要、(2) 論文使用的研究方法（含問題意識、資料蒐集與分析、研究單元與倫理）、(3) 研究發現、(4) 結論與建議（含研究限制）、(5) 歸屬核心領域、(6) 演算法技術分類、(7) 社工倫理議題分析、(8) 實務與未來展望啟發</strong>。解析後可一鍵貼入研究筆記。</span>
+            <span><strong>八段式深度 AI 導讀助手：</strong>點擊「一鍵繁中翻譯與架構解析」，AI 會依序輸出：<strong>(1) 繁中核心摘要、(2) 論文使用的研究方法（含問題意識與 APA 7 出處、資料蒐集與分析、研究單元與倫理）、(3) 研究發現、(4) 結論與建議（含研究限制）、(5) 歸屬核心領域、(6) 演算法技術分類、(7) 社工倫理議題分析、(8) 實務與未來展望啟發</strong>。</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <i class="fa-solid fa-check text-academic-teal mt-0.5"></i>
+            <span><strong>一鍵將 AI 分析匯入筆記：</strong>AI 生成導讀後會自動隨該篇文獻儲存；切換至「結構化研究筆記」分頁並點擊底部的<strong>「將 AI 導讀結果貼入筆記」</strong>，即可將完整導讀內容一鍵寫入您的研究反思欄位中繼續編輯。</span>
           </li>
         </ul>
       </div>
     </section>
 
+    <!-- 步驟三：結構化筆記 -->
     <section class="flex flex-col gap-4">
       <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
         <span class="w-6 h-6 rounded-lg bg-academic-blue text-white text-xs flex items-center justify-center">3</span>
-        <span>步驟三：六維度結構化研究筆記（完整保留原始格式）</span>
+        <span>步驟三：儲存文獻與六維度結構化研究筆記</span>
       </h3>
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col gap-3">
         <p class="text-xs text-slate-600 leading-relaxed">
-          點擊文獻右上角的<strong>「收入文獻庫並做筆記」</strong>，或切換至「結構化研究筆記」分頁，所有輸入皆會<strong>即時自動儲存</strong>，且在文獻庫與匯出時<strong>完整保留你紀錄時的換行、空行、條列與縮排格式（不壓縮排版）</strong>：
+          點擊文獻右上角的<strong>「收入文獻庫並做筆記」</strong>，或切換至「結構化研究筆記」分頁，所有標籤點選與文字輸入皆會<strong>即時自動儲存至本機 IndexedDB</strong>（突破 5MB 限制），且在文獻庫與匯出時<strong>完整保留換行、空行、條列與縮排格式</strong>：
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
           <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-950">
-            <strong>1. 自訂／AI 核心領域分類：</strong>預設為五大 AI 架構，你可隨時點擊<strong>「編輯選項」</strong>或文獻庫的<strong>「自訂領域」</strong>新增、改名或刪除分類，筆記按鈕與文獻庫篩選列會即時同步更新。
+            <strong>1. 自訂／AI 核心領域分類：</strong>預設為五大 AI 架構，可隨時點擊<strong>「編輯選項」</strong>或文獻庫的<strong>「自訂領域」</strong>新增、改名或刪除分類，筆記按鈕與文獻庫篩選列會即時同步更新。
           </div>
           <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-950">
             <strong>2. 社工實務與跨學科：</strong>涵蓋微視、中介、鉅視層面、EPIC 社區賦權，以及量子計算與神經生理連結。
@@ -194,12 +220,13 @@
             <strong>4. 演算法技術分類學：</strong>參照 Janiesch et al. (2021) 架構，區分淺層監督式學習、因果機器學習、深層神經網路、LLM 與 Knowledge Graph。
           </div>
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 sm:col-span-2">
-            <strong>5 &amp; 6. 核心框架細節與個人批判反思：</strong>自由記錄模型變數、樣本設計與倫理反思。所有換行與段落結構皆會原樣保存，方便日後直接複製進論文或綜述草稿。
+            <strong>5 &amp; 6. 核心框架細節與個人批判反思：</strong>自由記錄模型變數、樣本設計、AI 導讀摘錄與倫理反思，所有段落結構皆原樣保存。
           </div>
         </div>
       </div>
     </section>
 
+    <!-- 步驟四：文獻庫與雲端同步 -->
     <section class="flex flex-col gap-4">
       <h3 class="font-serif font-bold text-lg text-slate-800 flex items-center gap-2">
         <span class="w-6 h-6 rounded-lg bg-academic-blue text-white text-xs flex items-center justify-center">4</span>
@@ -211,7 +238,7 @@
             <i class="fa-solid fa-chevron-right mr-1"></i> 文獻庫筆記「預設摺疊 + 前 80 字預覽」瀏覽設計
           </div>
           <p>
-            進入「已存文獻庫」時，為避免長篇筆記洗版，每篇文獻的研究筆記預設為<strong>摺疊狀態</strong>，並在「展開研究筆記」按鈕旁自動顯示<strong>前 80 個字的精華預覽</strong>方便快速掃描；點擊按鈕上的箭頭（<i class="fa-solid fa-chevron-right text-[10px]"></i>）即可展開完整筆記，並以<strong>不壓縮的原始換行與縮排格式</strong>完整呈現。
+            進入「已存文獻庫」時，為避免長篇筆記洗版，每篇文獻的研究筆記預設為<strong>摺疊狀態</strong>，並在「展開研究筆記」按鈕旁自動顯示<strong>前 80 個字的精華預覽</strong>方便快速掃描；點擊按鈕即可展開完整筆記，並以<strong>不壓縮的原始換行與縮排格式</strong>完整呈現。
           </p>
         </div>
 
@@ -222,11 +249,11 @@
           </div>
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
             <div class="font-bold text-slate-800 mb-1"><i class="fa-solid fa-file-code text-amber-600 mr-1"></i> 手動備份 / 還原 JSON</div>
-            本機採用大容量 IndexedDB 儲存（突破 5MB 限制）。你仍可隨時下載 <code class="bg-white px-1 rounded">.json</code> 完整資料庫檔案存於隨身碟或 Google Drive，需要時再按「還原 JSON」匯入。
+            可隨時下載 <code class="bg-white px-1 rounded">.json</code> 完整資料庫檔案（內含自訂領域與全部筆記），跨裝置時點擊「還原 JSON」即可合併匯入。
           </div>
           <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
             <div class="font-bold text-emerald-900 mb-1"><i class="fa-solid fa-cloud text-emerald-600 mr-1"></i> GitHub Gist 雲端自動同步</div>
-            只需設定一次金鑰，電腦與手機打開網頁就會自動讀取與上傳最新筆記，免去手動傳檔麻煩。<a href="cloud_setup.html" class="text-academic-blue font-bold underline ml-1">點此看設定教學 →</a>
+            設定一次 Gist ID 與 Token 後，每次修改筆記或自訂領域都會在 1.5 秒後自動背景上傳，手機與電腦開啟即自動拉取最新進度。<a href="cloud_setup.html" class="text-academic-blue font-bold underline ml-1">點此看設定教學 →</a>
           </div>
         </div>
       </div>
