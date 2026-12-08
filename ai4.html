@@ -137,11 +137,6 @@
           <button onclick="setFontSize(16)" class="px-2 py-0.5 text-xs rounded bg-academic-blue text-white transition font-medium" id="font-md">中</button>
           <button onclick="setFontSize(19)" class="px-2 py-0.5 text-xs rounded hover:bg-white/60 dark:hover:bg-slate-600 transition font-medium" id="font-lg">大</button>
         </div>
-		<!-- 操作說明書按鈕 -->
-        <a href="guide.html" target="_blank" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl surface-sub hover:bg-academic-blue hover:text-white transition font-medium text-xs sm:text-sm border border-theme" title="開啟操作說明與雲端設定指南">
-          <i class="fa-solid fa-circle-question"></i>
-          <span class="hidden sm:inline">說明書</span>
-        </a>
 
         <!-- Theme Switcher -->
         <div class="flex items-center surface-sub rounded-lg p-1 border border-theme" title="切換閱讀底色">
@@ -155,7 +150,12 @@
             <i class="fa-solid fa-moon"></i>
           </button>
         </div>
-		<!-- 雲端同步設定按鈕 -->
+		<!-- 操作說明書按鈕 -->
+        <a href="guide.html" target="_blank" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl surface-sub hover:bg-academic-blue hover:text-white transition font-medium text-xs sm:text-sm border border-theme" title="開啟操作說明與雲端設定指南">
+          <i class="fa-solid fa-circle-question"></i>
+          <span class="hidden sm:inline">說明書</span>
+        </a>
+        <!-- 雲端同步設定按鈕 -->
         <button onclick="openSyncModal()" id="btn-cloud-sync" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl surface-sub hover:bg-academic-blue hover:text-white transition font-medium text-xs sm:text-sm border border-theme" title="設定 GitHub Gist 跨裝置雲端同步">
           <i class="fa-solid fa-cloud" id="cloud-sync-icon"></i>
           <span class="hidden sm:inline" id="cloud-sync-label">雲端同步</span>
@@ -624,7 +624,7 @@
   </div>
   <script>
     // =========================================================================
-    // 1. STATE & CONSTANTS (Q1/Q2 Journals Metadata & Local Storage Management)
+    // 1. STATE & CONSTANTS (Q1/Q2 Journals Metadata & IndexedDB Storage Engine)
     // =========================================================================
     const Q1_Q2_JOURNALS = {
       '2522-5839': { name: 'Nature Machine Intelligence', rank: 'Q1 #1 (SCIE)' },
@@ -642,7 +642,10 @@
       '2398-6352': { name: 'npj Digital Medicine', rank: 'Q1 (SCIE)' }
     };
 
-    const STORAGE_KEY = 'ai_sw_literature_studio_v1';
+    const LEGACY_STORAGE_KEY = 'ai_sw_literature_studio_v1';
+    const IDB_NAME = 'ai_sw_literature_idb_v1';
+    const IDB_STORE = 'library_store';
+    const IDB_KEY = 'main_library';
     const GIST_CONFIG_KEY = 'ai_sw_gist_sync_config_v1';
     const GIST_FILENAME = 'library.json';
 
@@ -655,26 +658,99 @@
     let currentFontSize = 16;
     let syncDebounceTimer = null;
 
-    function loadLibrary() {
+    // IndexedDB Helper Functions (Removes 5MB localStorage ceiling)
+    function openLibraryDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('IndexedDB not supported'));
+          return;
+        }
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbGetLibrary() {
+      const db = await openLibraryDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const store = tx.objectStore(IDB_STORE);
+        const req = store.get(IDB_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbSetLibrary(data) {
+      const db = await openLibraryDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        const store = tx.objectStore(IDB_STORE);
+        const req = store.put(data, IDB_KEY);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function requestPersistentStorage() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          savedLibrary = JSON.parse(raw);
+        if (navigator.storage && navigator.storage.persist) {
+          await navigator.storage.persist();
         }
       } catch (e) {
-        console.error('Failed to parse localStorage:', e);
-        savedLibrary = {};
+        // Ignore if unsupported
+      }
+    }
+
+    async function loadLibrary() {
+      try {
+        const idbData = await idbGetLibrary();
+        if (idbData && typeof idbData === 'object') {
+          savedLibrary = idbData;
+        } else {
+          // One-time seamless migration from legacy localStorage if present
+          const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (legacyRaw) {
+            savedLibrary = JSON.parse(legacyRaw);
+            await idbSetLibrary(savedLibrary);
+            localStorage.removeItem(LEGACY_STORAGE_KEY);
+          }
+        }
+      } catch (e) {
+        console.error('IndexedDB load fallback to localStorage:', e);
+        try {
+          const raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (raw) savedLibrary = JSON.parse(raw);
+        } catch {
+          savedLibrary = {};
+        }
       }
       updateLibraryCounters();
     }
 
-    function persistLibrary() {
+    async function saveLocalOnly() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLibrary));
-        updateLibraryCounters();
+        await idbSetLibrary(savedLibrary);
+      } catch (e) {
+        console.error('IndexedDB write error, trying localStorage fallback:', e);
+        localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(savedLibrary));
+      }
+      updateLibraryCounters();
+    }
+
+    async function persistLibrary() {
+      try {
+        await saveLocalOnly();
         schedulePushToGist();
       } catch (e) {
-        showToast('儲存空間已滿，請先匯出 JSON 備份', 'error');
+        showToast('本機儲存異常，請先匯出 JSON 備份', 'error');
       }
     }
 
@@ -686,7 +762,7 @@
     }
 
     // =========================================================================
-    // 1B. GITHUB GIST CLOUD SYNC ENGINE
+    // 1B. GITHUB GIST CLOUD SYNC ENGINE (With >1MB raw_url Anti-Truncation)
     // =========================================================================
     function getSyncConfig() {
       try {
@@ -774,17 +850,27 @@
         const data = await res.json();
         const fileObj = data.files?.[GIST_FILENAME] || Object.values(data.files || {})[0];
 
-        if (fileObj && fileObj.content) {
-          const remoteData = JSON.parse(fileObj.content);
-          if (remoteData && typeof remoteData === 'object' && !Array.isArray(remoteData)) {
-            savedLibrary = { ...savedLibrary, ...remoteData };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLibrary));
-            updateLibraryCounters();
-            renderLibraryList();
-            renderResultsList();
-            if (selectedPaper) {
-              updateSaveButtonUI();
-              populateNoteEditor();
+        if (fileObj) {
+          let rawContent = fileObj.content;
+
+          // Anti-truncation: if Gist file exceeds 1MB, fetch full content via raw_url
+          if (fileObj.truncated && fileObj.raw_url) {
+            const rawRes = await fetch(fileObj.raw_url, { cache: 'no-store' });
+            if (!rawRes.ok) throw new Error(`Raw fetch HTTP ${rawRes.status}`);
+            rawContent = await rawRes.text();
+          }
+
+          if (rawContent) {
+            const remoteData = JSON.parse(rawContent);
+            if (remoteData && typeof remoteData === 'object' && !Array.isArray(remoteData)) {
+              savedLibrary = { ...savedLibrary, ...remoteData };
+              await saveLocalOnly();
+              renderLibraryList();
+              renderResultsList();
+              if (selectedPaper) {
+                updateSaveButtonUI();
+                populateNoteEditor();
+              }
             }
           }
         }
@@ -815,7 +901,8 @@
             body: JSON.stringify({
               files: {
                 [GIST_FILENAME]: {
-                  content: JSON.stringify(savedLibrary, null, 2)
+                  // Compact JSON reduces payload size by ~40%
+                  content: JSON.stringify(savedLibrary)
                 }
               }
             })
@@ -825,7 +912,7 @@
         } catch (err) {
           console.error('Gist Push Error:', err);
           updateSyncStatusUI('error');
-          showToast('自動上傳至 Gist 失敗，資料已暫存於本機', 'error');
+          showToast('自動上傳至 Gist 失敗，資料已安全存於本機 IndexedDB', 'error');
         }
       }, 1500);
     }
@@ -1166,7 +1253,7 @@
 
           if (savedLibrary[selectedPaper.id]) {
             savedLibrary[selectedPaper.id].aiSummary = generatedText;
-            persistLibrary();
+            await persistLibrary();
           }
           showToast('AI 導讀與架構分析完成！', 'success');
         } else {
@@ -1233,7 +1320,7 @@
       indigo: ['bg-indigo-700', 'text-white', 'border-indigo-700', 'font-semibold']
     };
 
-    function toggleSaveCurrentPaper() {
+    async function toggleSaveCurrentPaper() {
       if (!selectedPaper) return;
       if (!savedLibrary[selectedPaper.id]) {
         savedLibrary[selectedPaper.id] = {
@@ -1247,7 +1334,7 @@
           aiSummary: lastAIAnalysisText || '',
           savedAt: new Date().toISOString()
         };
-        persistLibrary();
+        await persistLibrary();
         updateSaveButtonUI();
         renderResultsList();
         populateNoteEditor();
@@ -1337,7 +1424,7 @@
       return savedLibrary[selectedPaper.id];
     }
 
-    function toggleNoteTag(btn, field, colorKey = 'blue') {
+    async function toggleNoteTag(btn, field, colorKey = 'blue') {
       const entry = ensurePaperInLibrary();
       if (!entry) return;
       const tag = btn.getAttribute('data-tag');
@@ -1349,28 +1436,28 @@
         entry[field].push(tag);
         setPillStyle(btn, true, colorKey);
       }
-      persistLibrary();
+      await persistLibrary();
       flashSaveIndicator();
     }
 
-    function autoSaveNote() {
+    async function autoSaveNote() {
       const entry = ensurePaperInLibrary();
       if (!entry) return;
       entry.framework = document.getElementById('note-framework').value;
       entry.insights = document.getElementById('note-insights').value;
       if (lastAIAnalysisText) entry.aiSummary = lastAIAnalysisText;
-      persistLibrary();
+      await persistLibrary();
       flashSaveIndicator();
     }
 
-    function insertAIResultToNote() {
+    async function insertAIResultToNote() {
       if (!lastAIAnalysisText) {
         showToast('請先在「文獻閱讀」分頁點擊一鍵 AI 導讀', 'info');
         return;
       }
       const insightsEl = document.getElementById('note-insights');
       insightsEl.value = (insightsEl.value ? insightsEl.value + '\n\n--- AI 導讀摘要 ---\n' : '') + lastAIAnalysisText;
-      autoSaveNote();
+      await autoSaveNote();
       showToast('已將 AI 導讀匯入研究筆記！', 'success');
     }
 
@@ -1465,10 +1552,10 @@
       setWorkspaceMode(targetMode);
     }
 
-    function deleteFromLibrary(encodedId) {
+    async function deleteFromLibrary(encodedId) {
       const id = decodeURIComponent(encodedId);
       delete savedLibrary[id];
-      persistLibrary();
+      await persistLibrary();
       renderLibraryList();
       renderResultsList();
       updateSaveButtonUI();
@@ -1563,7 +1650,7 @@
       if (!file) return;
 
       const reader = new FileReader();
-      reader.onload = function(e) {
+      reader.onload = async function(e) {
         try {
           const text = e.target.result;
           const imported = JSON.parse(text);
@@ -1593,7 +1680,7 @@
           if (importedCount === 0) {
             showToast('檔案內找不到有效的文獻紀錄格式', 'error');
           } else {
-            persistLibrary();
+            await persistLibrary();
             filterLibrary('ALL');
             renderResultsList();
             if (selectedPaper) {
@@ -1771,7 +1858,8 @@
     });
 
     window.onload = async function() {
-      loadLibrary();
+      await requestPersistentStorage();
+      await loadLibrary();
       updateSyncStatusUI();
       triggerSearch();
       await pullFromGist(false);
