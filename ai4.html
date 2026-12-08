@@ -1204,6 +1204,25 @@
       if (!selectedPaper) return;
       const btn = document.getElementById('btn-ai-analyze');
       const aiBox = document.getElementById('ai-analysis-box');
+      const apiKey = getGeminiApiKey();
+
+      // 1. 尚未填寫 API Key 時直接提示
+      if (!apiKey) {
+        aiBox.classList.remove('hidden');
+        aiBox.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg p-3">
+            <div>
+              <strong><i class="fa-solid fa-triangle-exclamation mr-1"></i> 沒有連接上 API Key</strong>
+              <p class="mt-1 text-muted-theme">您尚未設定 Gemini API Key（金鑰僅儲存於目前瀏覽器本機，不會寫入網頁原始碼），設定後即可啟用即時繁中翻譯與架構解析。</p>
+            </div>
+            <button onclick="openSyncModal()" class="shrink-0 px-3 py-1.5 rounded-lg bg-academic-blue text-white font-semibold hover:opacity-90 transition">
+              設定 API Key
+            </button>
+          </div>
+        `;
+        showToast('沒有連接上 API Key，請先設定金鑰', 'error');
+        return;
+      }
 
       btn.disabled = true;
       btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>AI 正在翻譯與拆解架構...</span>`;
@@ -1227,14 +1246,13 @@
 （指出其使用的技術層級，例如：淺層監督式學習如迴歸/分類/決策樹、非監督式學習、因果機器學習、淺層類神經網路、深層神經網路 CNN/RNN、生成式 AI/LLM、NLP/情感運算、電腦視覺、或知識圖譜/多智能體）
 
 【社工倫理議題分析（參照 Reamer, 2023 與 Boetto, 2026 EPIC 模型）】
-（指出涉及哪些核心倫理議題：如演算法偏見與結構性歧視、知情同意與自主權、隱私保密與第三方存取、黑盒子透明度、案主誤診或遺棄風險、數位監控、專業關係去人性化、或資料主權與公平）
+（指出涉及哪些核心倫理議題：如演算法偏見與結構性歧視、知情同意與案主自主權、隱私保密與第三方存取、黑盒子透明度、案主誤診或遺棄風險、數位監控、專業關係去人性化、或資料主權與公平）
 
 【對社會工作實務與未來展望的啟發】
 （說明此研究對社工微視/中介/鉅視實務或跨學科資源分配的潛在價值）`;
 
       try {
-        const apiKey = "";
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
         const response = await fetchWithBackoff(apiUrl, {
           method: 'POST',
@@ -1257,30 +1275,47 @@
           }
           showToast('AI 導讀與架構分析完成！', 'success');
         } else {
-          throw new Error('Empty AI response');
+          throw new Error('伺服器未回傳有效回應內容');
         }
       } catch (err) {
-        const fallback = generateLocalHeuristicAnalysis(selectedPaper);
-        lastAIAnalysisText = fallback;
-        aiBox.innerHTML = formatAIHTML(fallback);
-        showToast('已使用離線結構化模板生成導讀架構', 'info');
+        // 2. 金鑰無效、連線失敗或超過 15 秒無回應時明確提示
+        const reason = err.name === 'AbortError' ? '連線逾時（無回應）' : err.message;
+        aiBox.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-red-700 dark:text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg p-3">
+            <div>
+              <strong><i class="fa-solid fa-circle-xmark mr-1"></i> 沒有連接上 API Key（無回應或金鑰無效）</strong>
+              <p class="mt-1 text-muted-theme">無法取得 AI 回應，請確認您的 Gemini API Key 是否正確、具備額度且網路連線正常（原因：${escapeHTML(reason)}）。</p>
+            </div>
+            <button onclick="openSyncModal()" class="shrink-0 px-3 py-1.5 rounded-lg surface-card border border-theme text-xs font-semibold hover:opacity-80 transition">
+              檢查 API Key
+            </button>
+          </div>
+        `;
+        showToast('沒有連接上 API Key，請檢查金鑰或網路狀態', 'error');
       } finally {
         btn.disabled = false;
         btn.innerHTML = `<i class="fa-solid fa-sparkles"></i><span>重新生成 AI 導讀</span>`;
       }
     }
 
-    async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+    async function fetchWithBackoff(url, options, retries = 2, delay = 1000, timeoutMs = 15000) {
       for (let i = 0; i < retries; i++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
-          const res = await fetch(url, options);
+          const res = await fetch(url, { ...options, signal: controller.signal });
+          clearTimeout(timer);
           if (res.ok) return res;
+          if (res.status === 400 || res.status === 401 || res.status === 403) {
+            throw new Error(`金鑰驗證失敗 (HTTP ${res.status})`);
+          }
         } catch (e) {
-          if (i === retries - 1) throw e;
+          clearTimeout(timer);
+          if (i === retries - 1 || e.message.includes('金鑰驗證失敗')) throw e;
         }
         await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
       }
-      throw new Error('Max retries reached');
+      throw new Error('伺服器無回應');
     }
 
     function generateLocalHeuristicAnalysis(paper) {
