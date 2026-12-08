@@ -214,7 +214,8 @@
 
             <button
               type="submit"
-              class="shrink-0 px-3.5 py-2.5 rounded-xl bg-academic-blue text-white text-xs font-semibold hover:opacity-90 transition"
+              id="btn-search-submit"
+              class="shrink-0 px-3.5 py-2.5 rounded-xl bg-academic-blue text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
               檢索
             </button>
@@ -970,7 +971,8 @@
     let currentFontSize = 16;
     let syncDebounceTimer = null;
 
-    // Search & Pagination State
+    // Search, Rate-Limit Lock & Pagination State
+    let isSearching = false;
     let currentSearchPage = 1;
     const SEARCH_PAGE_SIZE = 25;
     let lastTotalResults = 0;
@@ -1459,13 +1461,11 @@
           if (rawContent) {
             const remoteParsed = JSON.parse(rawContent);
             if (remoteParsed && typeof remoteParsed === 'object' && !Array.isArray(remoteParsed)) {
-              // 1. 若雲端有自訂領域設定，同步覆蓋本機並重繪畫面
               if (Array.isArray(remoteParsed._customDomains) && remoteParsed._customDomains.length > 0) {
                 localStorage.setItem(DOMAIN_CONFIG_KEY, JSON.stringify(remoteParsed._customDomains));
                 renderDynamicDomainUI();
               }
 
-              // 2. 相容新版 { _customDomains, library } 與舊版純文獻物件格式
               const remoteLib = (remoteParsed.library && typeof remoteParsed.library === 'object')
                 ? remoteParsed.library
                 : remoteParsed;
@@ -1634,6 +1634,10 @@
 
     function searchByAuthor(authorName) {
       if (!authorName || authorName === 'Unknown Author' || authorName === '臺灣學者') return;
+      if (isSearching) {
+        showToast('正在檢索中，請稍候再點擊...', 'info');
+        return;
+      }
 
       document.getElementById('search-input').value = '';
       document.getElementById('boolean-conditions-list').innerHTML = '';
@@ -1688,6 +1692,10 @@
     }
 
     function quickTopic(query, targetJournal = null) {
+      if (isSearching) {
+        showToast('正在檢索中，請稍候再點擊...', 'info');
+        return;
+      }
       document.getElementById('search-input').value = query;
       document.getElementById('author-input').value = '';
       document.getElementById('boolean-conditions-list').innerHTML = '';
@@ -1699,13 +1707,108 @@
     }
 
     function changeSearchPage(delta) {
+      if (isSearching) {
+        showToast('正在載入頁面，請稍候...', 'info');
+        return;
+      }
       const nextPage = currentSearchPage + delta;
       if (nextPage < 1) return;
       triggerSearch(nextPage);
     }
 
+    function setSearchControlsDisabled(disabled) {
+      const submitBtn = document.getElementById('btn-search-submit');
+      const prevBtn = document.getElementById('btn-prev-page');
+      const nextBtn = document.getElementById('btn-next-page');
+      if (submitBtn) {
+        submitBtn.disabled = disabled;
+        submitBtn.textContent = disabled ? '檢索中...' : '檢索';
+      }
+      if (disabled) {
+        if (prevBtn) prevBtn.disabled = true;
+        if (nextBtn) nextBtn.disabled = true;
+      }
+    }
+
+    async function fetchAcademicWithRetry(url, maxRetries = 3, baseDelayMs = 2000) {
+      const statusEl = document.getElementById('results-status');
+      const loadingTipEl = document.getElementById('search-loading-tip');
+
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        let res;
+        try {
+          res = await fetch(url);
+        } catch (networkErr) {
+          if (attempt === maxRetries) {
+            const err = new Error('網路連線或瀏覽器跨域（CORS）被阻斷，無法連線至學術資料庫');
+            err.code = 'NETWORK_ERROR';
+            throw err;
+          }
+          const waitSec = Math.round((baseDelayMs * Math.pow(2, attempt)) / 1000);
+          if (statusEl) statusEl.textContent = `連線暫時不穩，${waitSec} 秒後自動重試（第 ${attempt + 1}/${maxRetries} 次）...`;
+          if (loadingTipEl) loadingTipEl.textContent = `連線中斷，系統將於 ${waitSec} 秒後自動重新嘗試...`;
+          await new Promise(r => setTimeout(r, baseDelayMs * Math.pow(2, attempt)));
+          continue;
+        }
+
+        if (res.ok) return res;
+
+        // 針對 429 (Too Many Requests) 或 503 (Service Unavailable) 進行指數退避重試
+        if (res.status === 429 || res.status === 503) {
+          if (attempt === maxRetries) {
+            const err = new Error(
+              res.status === 429
+                ? 'HTTP 429：短時間內請求次數過於頻繁，學術資料庫暫時限制連線'
+                : 'HTTP 503：學術資料庫伺服器暫時忙碌中'
+            );
+            err.status = res.status;
+            throw err;
+          }
+
+          const retryAfterHeader = res.headers.get('Retry-After');
+          const parsedRetrySec = retryAfterHeader ? parseInt(retryAfterHeader, 10) : NaN;
+          const delayMs = !isNaN(parsedRetrySec) && parsedRetrySec > 0
+            ? Math.min(parsedRetrySec * 1000, 15000)
+            : baseDelayMs * Math.pow(2, attempt);
+          const waitSec = Math.ceil(delayMs / 1000);
+
+          if (statusEl) {
+            statusEl.textContent = `遇到流量限制（HTTP ${res.status}），${waitSec} 秒後自動退避重試（第 ${attempt + 1}/${maxRetries} 次）...`;
+          }
+          if (loadingTipEl) {
+            loadingTipEl.textContent = `請求過於頻繁（HTTP ${res.status}），系統已啟動保護冷卻，將於 ${waitSec} 秒後自動重試...`;
+          }
+          await new Promise(r => setTimeout(r, delayMs));
+          continue;
+        }
+
+        // 其他不可重試錯誤（如 400 Bad Request, 404 等）直接明確回報狀態碼
+        let detailMsg = '';
+        try {
+          const errJson = await res.json();
+          detailMsg = errJson.message || errJson.error || '';
+        } catch {}
+
+        const err = new Error(
+          res.status === 400
+            ? `HTTP 400：檢索語法或過濾參數不相容${detailMsg ? `（${detailMsg}）` : '，請檢查括號、引號或作者格式'}`
+            : `HTTP ${res.status}：學術資料庫回傳異常${detailMsg ? `（${detailMsg}）` : ''}`
+        );
+        err.status = res.status;
+        throw err;
+      }
+    }
+
     async function triggerSearch(page = 1) {
+      if (isSearching) {
+        showToast('正在檢索中，請稍候再操作...', 'info');
+        return;
+      }
+
+      isSearching = true;
+      setSearchControlsDisabled(true);
       currentSearchPage = page;
+
       const { author, openAlexQuery, mainKw, extraClauses } = buildCompositeQuery();
       const finalQuery = (!openAlexQuery && !author) ? 'artificial intelligence social work' : openAlexQuery;
 
@@ -1724,7 +1827,7 @@
       listEl.innerHTML = `
         <div class="surface-card rounded-2xl border border-theme p-8 text-center flex flex-col items-center gap-2">
           <i class="fa-solid fa-circle-notch fa-spin text-2xl text-academic-blue"></i>
-          <span class="text-xs text-muted-theme">正在檢索並整理文獻書目（第 ${currentSearchPage} 頁）...</span>
+          <span id="search-loading-tip" class="text-xs text-muted-theme">正在檢索並整理文獻書目（第 ${currentSearchPage} 頁）...</span>
         </div>
       `;
 
@@ -1735,13 +1838,43 @@
           await fetchOpenAlexPapers(finalQuery, author, journalVal, yearVal, sortVal, currentSearchPage);
         }
       } catch (err) {
-        console.error(err);
-        statusEl.textContent = '檢索發生錯誤，請檢查網路連線或稍後再試';
+        console.error('Search error:', err);
+        const is429 = err.status === 429 || (err.message && err.message.includes('429'));
+        const is400 = err.status === 400 || (err.message && err.message.includes('400'));
+
+        statusEl.textContent = is429
+          ? '請求過於頻繁（HTTP 429），請靜待 15–30 秒後再試'
+          : is400
+            ? '檢索語法或篩選條件錯誤（HTTP 400）'
+            : '檢索發生異常，請檢視下方錯誤說明';
+
+        let hintText = '請確認網路連線正常，或嘗試簡化關鍵字後再點擊「檢索」。';
+        if (is429) {
+          hintText = '已連續自動重試 3 次仍達速率上限。請靜待 15–30 秒讓資料庫冷卻後再點擊「檢索」，避免連續快速切換下拉選單。';
+        } else if (is400) {
+          hintText = '請檢查主搜尋框或進階檢索中是否包含不對稱括號、特殊符號，或嘗試將目標期刊改為「全球所有學術期刊」。';
+        } else if (err.code === 'NETWORK_ERROR') {
+          hintText = '若您是直接雙擊本機 HTML 檔案開啟，或正使用學校／機構內網，可能會被瀏覽器 CORS 或防火牆阻擋；建議改用本機伺服器或切換網路測試。';
+        }
+
         listEl.innerHTML = `
-          <div class="surface-card rounded-2xl border border-red-300 p-6 text-center text-sm text-red-600">
-            無法取得遠端文獻資料。請確認網路連線正常，或嘗試更換關鍵字。
+          <div class="surface-card rounded-2xl border border-red-300 dark:border-red-800 p-5 text-left flex flex-col gap-2">
+            <div class="flex items-center gap-2 text-sm font-bold text-red-600 dark:text-red-400">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <span>${escapeHTML(err.message || '無法取得遠端文獻資料')}</span>
+            </div>
+            <p class="text-xs text-muted-theme leading-relaxed">${escapeHTML(hintText)}</p>
+            <div class="pt-1">
+              <button type="button" onclick="triggerSearch(${currentSearchPage})" class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:opacity-90 transition">
+                <i class="fa-solid fa-rotate-right mr-1"></i>重新嘗試檢索
+              </button>
+            </div>
           </div>
         `;
+      } finally {
+        isSearching = false;
+        setSearchControlsDisabled(false);
+        updatePaginationUI(currentSearchPage, lastTotalResults);
       }
     }
 
@@ -1777,8 +1910,7 @@
       }
 
       const url = `https://api.openalex.org/works?${params.toString()}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('OpenAlex API error');
+      const res = await fetchAcademicWithRetry(url, 3, 2000);
       const data = await res.json();
 
       currentPapers = (data.results || []).map(work => {
@@ -1834,8 +1966,7 @@
       const encodedQuery = encodeURIComponent(`${queryParts.join(' AND ')} AND (cat:cs.AI OR cat:cs.CY OR cat:cs.CL)`);
       const url = `https://export.arxiv.org/api/query?search_query=${encodedQuery}&start=${start}&max_results=${SEARCH_PAGE_SIZE}&sortBy=relevance&sortOrder=descending`;
 
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('arXiv API error');
+      const res = await fetchAcademicWithRetry(url, 3, 3000);
       const xmlText = await res.text();
       const parser = new DOMParser();
       const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
@@ -1888,8 +2019,8 @@
       paginationEl.classList.remove('hidden');
       paginationEl.classList.add('flex');
       indicator.textContent = `第 ${page} / ${totalPages.toLocaleString()} 頁`;
-      prevBtn.disabled = page <= 1;
-      nextBtn.disabled = page >= totalPages || currentPapers.length < SEARCH_PAGE_SIZE;
+      prevBtn.disabled = isSearching || page <= 1;
+      nextBtn.disabled = isSearching || page >= totalPages || currentPapers.length < SEARCH_PAGE_SIZE;
     }
 
     function renderResultsList() {
@@ -2215,11 +2346,14 @@
       }
     }
 
-    async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+    async function fetchWithBackoff(url, options, retries = 3, delay = 1500) {
       for (let i = 0; i < retries; i++) {
         try {
           const res = await fetch(url, options);
           if (res.ok) return res;
+          if (res.status !== 429 && res.status !== 503 && i === retries - 1) {
+            throw new Error(`HTTP ${res.status}`);
+          }
         } catch (e) {
           if (i === retries - 1) throw e;
         }
@@ -2684,13 +2818,11 @@
             throw new Error('Invalid JSON structure');
           }
 
-          // 若備份檔內含自訂領域設定，一併還原
           if (Array.isArray(parsed._customDomains) && parsed._customDomains.length > 0) {
             localStorage.setItem(DOMAIN_CONFIG_KEY, JSON.stringify(parsed._customDomains));
             renderDynamicDomainUI();
           }
 
-          // 相容新版 { _customDomains, library } 與舊版純文獻物件格式
           const imported = parsed.library && typeof parsed.library === 'object' ? parsed.library : parsed;
           delete imported._customDomains;
 
