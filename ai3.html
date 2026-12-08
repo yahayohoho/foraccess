@@ -1357,7 +1357,7 @@
       showToast('已下載 JSON 備份檔，可傳送至手機或另一台電腦還原', 'success');
     }
 
-    ffunction importJSON(event) {
+    function importJSON(event) {
       const input = event.target;
       const file = input.files?.[0];
       if (!file) return;
