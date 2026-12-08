@@ -157,10 +157,10 @@
         </a>
         
         <!-- Gemini API Key 設定按鈕 -->
-          <button onclick="openApiKeyModal()" id="btn-api-key" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl surface-sub hover:bg-academic-blue hover:text-white transition font-medium text-xs sm:text-sm border border-theme" title="設定個人 Gemini API Key">
+        <button onclick="openApiKeyModal()" id="btn-api-key" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl surface-sub hover:bg-academic-blue hover:text-white transition font-medium text-xs sm:text-sm border border-theme" title="設定個人 Gemini API Key">
           <i class="fa-solid fa-key" id="api-key-icon"></i>
           <span class="hidden sm:inline" id="api-key-label">API 金鑰</span>
-       </button>
+        </button>
 
         <!-- 雲端同步設定按鈕 -->
         <button onclick="openSyncModal()" id="btn-cloud-sync" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl surface-sub hover:bg-academic-blue hover:text-white transition font-medium text-xs sm:text-sm border border-theme" title="設定 GitHub Gist 跨裝置雲端同步">
@@ -758,6 +758,56 @@
     </div>
   </div>
 
+  <!-- Gemini API Key 本地安全設定彈窗 -->
+  <div id="apikey-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs items-center justify-center p-4">
+    <div class="surface-card rounded-2xl border border-theme max-w-md w-full p-5 shadow-xl flex flex-col gap-3.5">
+      <div class="flex items-center justify-between border-b border-theme pb-2.5">
+        <h3 class="font-serif font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-shield-halved text-academic-blue"></i>
+          <span>Gemini API Key 本地安全保管</span>
+        </h3>
+        <button onclick="closeApiKeyModal()" class="text-muted-theme hover:text-red-500 p-1">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-muted-theme leading-relaxed">
+        您的金鑰僅會直接傳送至 Google 官方 API，絕不上傳至雲端 Gist 或外部伺服器。建議至 <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-academic-blue underline font-medium">Google AI Studio</a> 申請免費金鑰。
+      </p>
+
+      <div class="flex flex-col gap-2.5">
+        <div>
+          <label class="block text-xs font-bold mb-1">Gemini API Key *</label>
+          <input type="password" id="input-gemini-key" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl surface-sub border border-theme text-xs focus:outline-none focus:ring-2 focus:ring-academic-blue" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">本地加密保護密碼（選填，留空則不加密）</label>
+          <input type="password" id="input-gemini-pin" placeholder="設定一組密碼，將金鑰以 AES-256 加密後存放於本機" class="w-full px-3 py-2 rounded-xl surface-sub border border-theme text-xs focus:outline-none focus:ring-2 focus:ring-academic-blue" />
+        </div>
+
+        <label class="flex items-center gap-2 text-xs cursor-pointer select-none pt-1">
+          <input type="checkbox" id="chk-session-only" class="rounded border-theme text-academic-blue focus:ring-academic-blue" />
+          <span>公用電腦模式：僅暫存於目前分頁（關閉視窗即自動銷毀）</span>
+        </label>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-theme">
+        <button type="button" onclick="clearSavedApiKey()" class="px-3 py-1.5 rounded-xl text-xs text-red-600 hover:bg-red-500/10 transition">
+          徹底清除金鑰
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeApiKeyModal()" class="px-3 py-1.5 rounded-xl surface-sub border border-theme text-xs font-medium">
+            取消
+          </button>
+          <button type="button" onclick="saveApiKeyConfig()" class="px-4 py-1.5 rounded-xl bg-academic-blue text-white text-xs font-semibold hover:opacity-90 transition">
+            安全儲存
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. STATE & CONSTANTS (Q1/Q2 Journals + TOAJ Taiwan OA Journals Metadata)
@@ -818,170 +868,11 @@
     const IDB_KEY = 'main_library';
     const GIST_CONFIG_KEY = 'ai_sw_gist_sync_config_v1';
     const GIST_FILENAME = 'library.json';
-    const GEMINI_KEY_STORAGE = 'ai_sw_gemini_key_secure_v1';
-    let unlockedMemoryApiKey = ''; // 僅存於記憶體中，重新整理後若為加密狀態需解鎖
 
-    // 使用 Web Crypto API 進行 AES-GCM 本地加密
-    async function encryptTextWithPin(plainText, pin) {
-      const enc = new TextEncoder();
-      const salt = crypto.getRandomValues(new Uint8Array(16));
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']);
-      const key = await crypto.subtle.deriveKey(
-        { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
-        keyMaterial,
-        { name: 'AES-GCM', length: 256 },
-        false,
-        ['encrypt']
-      );
-      const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plainText));
-      return JSON.stringify({
-        encrypted: true,
-        salt: btoa(String.fromCharCode(...salt)),
-        iv: btoa(String.fromCharCode(...iv)),
-        data: btoa(String.fromCharCode(...new Uint8Array(encrypted)))
-      });
-    }
+    const GEMINI_KEY_LOCAL = 'ai_sw_gemini_key_local_v1';
+    const GEMINI_KEY_SESSION = 'ai_sw_gemini_key_session_v1';
+    let unlockedApiKeyInMemory = '';
 
-    async function decryptTextWithPin(payloadJson, pin) {
-      const payload = JSON.parse(payloadJson);
-      const enc = new TextEncoder();
-      const dec = new TextDecoder();
-      const salt = Uint8Array.from(atob(payload.salt), c => c.charCodeAt(0));
-      const iv = Uint8Array.from(atob(payload.iv), c => c.charCodeAt(0));
-      const data = Uint8Array.from(atob(payload.data), c => c.charCodeAt(0));
-
-      const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']);
-      const key = await crypto.subtle.deriveKey(
-        { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
-        keyMaterial,
-        { name: 'AES-GCM', length: 256 },
-        false,
-        ['decrypt']
-      );
-      const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
-      return dec.decode(decrypted);
-    }
-
-    function updateApiKeyStatusUI() {
-      const icon = document.getElementById('api-key-icon');
-      const label = document.getElementById('api-key-label');
-      if (!icon || !label) return;
-
-      const raw = sessionStorage.getItem(GEMINI_KEY_STORAGE) || localStorage.getItem(GEMINI_KEY_STORAGE);
-
-      if (unlockedMemoryApiKey) {
-        icon.className = 'fa-solid fa-key text-emerald-500';
-        label.textContent = '已備妥 API';
-      } else if (raw) {
-        try {
-          const parsed = JSON.parse(raw);
-          if (parsed.encrypted) {
-            icon.className = 'fa-solid fa-lock text-amber-500';
-            label.textContent = '已加密鎖定';
-          } else {
-            unlockedMemoryApiKey = parsed.data;
-            icon.className = 'fa-solid fa-key text-emerald-500';
-            label.textContent = '已備妥 API';
-          }
-        } catch {
-          icon.className = 'fa-solid fa-key text-muted-theme';
-          label.textContent = '設定 API';
-        }
-      } else {
-        icon.className = 'fa-solid fa-key text-muted-theme';
-        label.textContent = '設定 API';
-      }
-    }
-
-    function openApiKeyModal() {
-      const modal = document.getElementById('apikey-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeApiKeyModal() {
-      const modal = document.getElementById('apikey-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    async function saveApiKeyConfig() {
-      const rawKey = document.getElementById('input-gemini-key').value.trim();
-      const pin = document.getElementById('input-gemini-pin').value.trim();
-      const sessionOnly = document.getElementById('chk-session-only').checked;
-
-      if (!rawKey) {
-        showToast('請輸入 Gemini API Key', 'error');
-        return;
-      }
-
-      // 先清除舊設定
-      localStorage.removeItem(GEMINI_KEY_STORAGE);
-      sessionStorage.removeItem(GEMINI_KEY_STORAGE);
-      unlockedMemoryApiKey = rawKey;
-
-      let storedPayload;
-      if (pin) {
-        storedPayload = await encryptTextWithPin(rawKey, pin);
-      } else {
-        storedPayload = JSON.stringify({ encrypted: false, data: rawKey });
-      }
-
-      if (sessionOnly) {
-        sessionStorage.setItem(GEMINI_KEY_STORAGE, storedPayload);
-      } else {
-        localStorage.setItem(GEMINI_KEY_STORAGE, storedPayload);
-      }
-
-      document.getElementById('input-gemini-key').value = '';
-      document.getElementById('input-gemini-pin').value = '';
-      updateApiKeyStatusUI();
-      closeApiKeyModal();
-      showToast(pin ? 'API Key 已透過 AES-256 加密並安全儲存於本機！' : 'API Key 已儲存於本機瀏覽器！', 'success');
-    }
-
-    function clearSavedApiKey() {
-      unlockedMemoryApiKey = '';
-      localStorage.removeItem(GEMINI_KEY_STORAGE);
-      sessionStorage.removeItem(GEMINI_KEY_STORAGE);
-      document.getElementById('input-gemini-key').value = '';
-      document.getElementById('input-gemini-pin').value = '';
-      updateApiKeyStatusUI();
-      closeApiKeyModal();
-      showToast('已從本機徹底清除 API Key', 'info');
-    }
-
-    // 供 analyzePaperWithAI() 呼叫以取得金鑰
-    async function getActiveGeminiApiKey() {
-      if (unlockedMemoryApiKey) return unlockedMemoryApiKey;
-
-      const raw = sessionStorage.getItem(GEMINI_KEY_STORAGE) || localStorage.getItem(GEMINI_KEY_STORAGE);
-      if (!raw) return '';
-
-      try {
-        const parsed = JSON.parse(raw);
-        if (!parsed.encrypted) {
-          unlockedMemoryApiKey = parsed.data;
-          return parsed.data;
-        }
-
-        // 若有加密，跳出提示請使用者輸入解鎖密碼
-        const pin = prompt('請輸入您設定的本地加密保護密碼以解鎖 Gemini API Key：');
-        if (!pin) return '';
-
-        const decrypted = await decryptTextWithPin(raw, pin);
-        unlockedMemoryApiKey = decrypted;
-        updateApiKeyStatusUI();
-        return decrypted;
-      } catch (e) {
-        showToast('密碼錯誤或金鑰損毀，無法解鎖 API Key', 'error');
-        return '';
-      }
-    }
-    
-    
-    
     const DOMAIN_CONFIG_KEY = 'ai_sw_custom_domains_v1';
     const DEFAULT_AI_DOMAINS = [
       { id: '1. 機器學習與統計推理', short: '1. 機器學習' },
@@ -1011,11 +902,9 @@
       return DEFAULT_AI_DOMAINS;
     }
 
-    // 同步渲染「筆記區 Dimension 1」與「文獻庫 data-filter 篩選列」
     function renderDynamicDomainUI() {
       const domains = getCustomDomains();
 
-      // 1. 更新筆記區標籤按鈕
       const noteTagContainer = document.getElementById('ai-domain-tags');
       if (noteTagContainer) {
         noteTagContainer.innerHTML = domains.map(d => `
@@ -1025,7 +914,6 @@
         `).join('');
       }
 
-      // 2. 更新文獻庫 data-filter 篩選按鈕
       const filterBar = document.getElementById('library-filter-bar');
       if (filterBar) {
         const allBtnClass = currentLibraryFilter === 'ALL' ? 'bg-academic-teal text-white' : 'surface-sub';
@@ -1110,6 +998,181 @@
       renderLibraryList();
       closeDomainManagerModal();
       showToast('已恢復為預設五大 AI 領域', 'info');
+    }
+
+    // =========================================================================
+    // 1A-2. GEMINI API KEY SECURITY & ENCRYPTION (Web Crypto AES-GCM + PBKDF2)
+    // =========================================================================
+    async function deriveCryptoKey(pin, salt) {
+      const enc = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey(
+        'raw',
+        enc.encode(pin),
+        { name: 'PBKDF2' },
+        false,
+        ['deriveKey']
+      );
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    async function encryptApiKeyWithPin(plainKey, pin) {
+      const enc = new TextEncoder();
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const cryptoKey = await deriveCryptoKey(pin, salt);
+      const cipherBuffer = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv },
+        cryptoKey,
+        enc.encode(plainKey)
+      );
+      const toB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+      return JSON.stringify({
+        encrypted: true,
+        salt: toB64(salt),
+        iv: toB64(iv),
+        data: toB64(cipherBuffer)
+      });
+    }
+
+    async function decryptApiKeyWithPin(payloadStr, pin) {
+      const payload = JSON.parse(payloadStr);
+      const fromB64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+      const salt = fromB64(payload.salt);
+      const iv = fromB64(payload.iv);
+      const data = fromB64(payload.data);
+      const cryptoKey = await deriveCryptoKey(pin, salt);
+      const decryptedBuffer = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv },
+        cryptoKey,
+        data
+      );
+      return new TextDecoder().decode(decryptedBuffer);
+    }
+
+    function updateApiKeyStatusUI() {
+      const icon = document.getElementById('api-key-icon');
+      const label = document.getElementById('api-key-label');
+      if (!icon || !label) return;
+
+      const sessionRaw = sessionStorage.getItem(GEMINI_KEY_SESSION);
+      const localRaw = localStorage.getItem(GEMINI_KEY_LOCAL);
+
+      if (unlockedApiKeyInMemory || sessionRaw) {
+        icon.className = 'fa-solid fa-key text-emerald-500';
+        label.textContent = 'API 已就緒';
+      } else if (localRaw) {
+        try {
+          const parsed = JSON.parse(localRaw);
+          if (parsed.encrypted) {
+            icon.className = 'fa-solid fa-lock text-amber-500';
+            label.textContent = 'API 已鎖定';
+            return;
+          }
+        } catch {}
+        icon.className = 'fa-solid fa-key text-emerald-500';
+        label.textContent = 'API 已就緒';
+      } else {
+        icon.className = 'fa-solid fa-key text-muted-theme';
+        label.textContent = 'API 金鑰';
+      }
+    }
+
+    function openApiKeyModal() {
+      document.getElementById('input-gemini-key').value = unlockedApiKeyInMemory || '';
+      document.getElementById('input-gemini-pin').value = '';
+      document.getElementById('chk-session-only').checked = Boolean(sessionStorage.getItem(GEMINI_KEY_SESSION));
+      const modal = document.getElementById('apikey-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeApiKeyModal() {
+      const modal = document.getElementById('apikey-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function saveApiKeyConfig() {
+      const keyVal = document.getElementById('input-gemini-key').value.trim();
+      const pinVal = document.getElementById('input-gemini-pin').value.trim();
+      const sessionOnly = document.getElementById('chk-session-only').checked;
+
+      if (!keyVal) {
+        showToast('請輸入 Gemini API Key', 'error');
+        return;
+      }
+
+      unlockedApiKeyInMemory = keyVal;
+      localStorage.removeItem(GEMINI_KEY_LOCAL);
+      sessionStorage.removeItem(GEMINI_KEY_SESSION);
+
+      if (sessionOnly) {
+        sessionStorage.setItem(GEMINI_KEY_SESSION, keyVal);
+      } else if (pinVal) {
+        const encryptedStr = await encryptApiKeyWithPin(keyVal, pinVal);
+        localStorage.setItem(GEMINI_KEY_LOCAL, encryptedStr);
+      } else {
+        localStorage.setItem(GEMINI_KEY_LOCAL, JSON.stringify({ encrypted: false, key: keyVal }));
+      }
+
+      updateApiKeyStatusUI();
+      closeApiKeyModal();
+      showToast('Gemini API Key 已安全儲存於本機！', 'success');
+    }
+
+    function clearSavedApiKey() {
+      unlockedApiKeyInMemory = '';
+      localStorage.removeItem(GEMINI_KEY_LOCAL);
+      sessionStorage.removeItem(GEMINI_KEY_SESSION);
+      document.getElementById('input-gemini-key').value = '';
+      document.getElementById('input-gemini-pin').value = '';
+      updateApiKeyStatusUI();
+      closeApiKeyModal();
+      showToast('已徹底清除本機的 Gemini API Key', 'info');
+    }
+
+    async function getActiveGeminiApiKey() {
+      if (unlockedApiKeyInMemory) return unlockedApiKeyInMemory;
+
+      const sessionVal = sessionStorage.getItem(GEMINI_KEY_SESSION);
+      if (sessionVal) {
+        unlockedApiKeyInMemory = sessionVal;
+        return sessionVal;
+      }
+
+      const localRaw = localStorage.getItem(GEMINI_KEY_LOCAL);
+      if (!localRaw) {
+        openApiKeyModal();
+        throw new Error('Missing Gemini API Key');
+      }
+
+      const parsed = JSON.parse(localRaw);
+      if (!parsed.encrypted && parsed.key) {
+        unlockedApiKeyInMemory = parsed.key;
+        return parsed.key;
+      }
+
+      if (parsed.encrypted) {
+        const pin = window.prompt('請輸入您的本地加密保護密碼以解鎖 Gemini API Key：');
+        if (!pin) throw new Error('PIN entry cancelled');
+        try {
+          const decrypted = await decryptApiKeyWithPin(localRaw, pin);
+          unlockedApiKeyInMemory = decrypted;
+          updateApiKeyStatusUI();
+          return decrypted;
+        } catch {
+          showToast('加密密碼錯誤，無法解鎖 API 金鑰', 'error');
+          throw new Error('Decryption failed');
+        }
+      }
+
+      throw new Error('Invalid API Key storage state');
     }
 
     // IndexedDB Helper Functions
@@ -2049,6 +2112,25 @@
       renderLibraryList();
     }
 
+    function toggleLibraryNote(btn) {
+      const contentEl = btn.nextElementSibling;
+      const iconEl = btn.querySelector('.note-arrow-icon');
+      const labelEl = btn.querySelector('.note-toggle-label');
+      const isHidden = contentEl.classList.contains('hidden');
+
+      if (isHidden) {
+        contentEl.classList.remove('hidden');
+        contentEl.classList.add('flex');
+        iconEl.classList.add('rotate-90');
+        labelEl.textContent = '收合研究筆記';
+      } else {
+        contentEl.classList.add('hidden');
+        contentEl.classList.remove('flex');
+        iconEl.classList.remove('rotate-90');
+        labelEl.textContent = '展開研究筆記';
+      }
+    }
+
     function renderLibraryList() {
       const container = document.getElementById('library-list');
       const entries = Object.values(savedLibrary).sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt));
@@ -2075,6 +2157,8 @@
         const techBadges = (entry.techMethods || []).map(t => `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 border border-indigo-500/20"><i class="fa-solid fa-microchip mr-1"></i>${escapeHTML(t)}</span>`);
         const allBadges = [...aiBadges, ...swBadges, ...ethicsBadges, ...techBadges];
 
+        const hasNotes = Boolean((entry.framework && entry.framework.trim()) || (entry.insights && entry.insights.trim()));
+
         return `
           <div class="surface-sub rounded-2xl border border-theme p-4 flex flex-col gap-2.5">
             <div class="flex items-start justify-between gap-2">
@@ -2093,8 +2177,33 @@
               </div>
             ` : ''}
 
-            ${entry.framework ? `<div class="text-xs leading-relaxed"><strong class="text-muted-theme">核心框架細節：</strong>${escapeHTML(entry.framework)}</div>` : ''}
-            ${entry.insights ? `<div class="text-xs leading-relaxed"><strong class="text-muted-theme">研究與倫理筆記：</strong>${escapeHTML(entry.insights)}</div>` : ''}
+            ${hasNotes ? `
+              <div class="pt-0.5">
+                <button
+                  type="button"
+                  onclick="toggleLibraryNote(this)"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg surface-card border border-theme text-xs font-medium text-academic-blue dark:text-sky-400 hover:border-academic-blue transition select-none"
+                >
+                  <i class="fa-solid fa-chevron-right note-arrow-icon text-[10px] transition-transform duration-200"></i>
+                  <span class="note-toggle-label">展開研究筆記</span>
+                </button>
+
+                <div class="hidden flex-col gap-2.5 mt-2 p-3 rounded-xl surface-card border border-theme">
+                  ${entry.framework && entry.framework.trim() ? `
+                    <div class="text-xs leading-relaxed">
+                      <div class="font-bold text-muted-theme mb-1">核心框架細節：</div>
+                      <div class="whitespace-pre-wrap break-words font-sans">${escapeHTML(entry.framework)}</div>
+                    </div>
+                  ` : ''}
+                  ${entry.insights && entry.insights.trim() ? `
+                    <div class="text-xs leading-relaxed ${entry.framework && entry.framework.trim() ? 'pt-2 border-t border-theme' : ''}">
+                      <div class="font-bold text-muted-theme mb-1">研究與倫理筆記：</div>
+                      <div class="whitespace-pre-wrap break-words font-sans">${escapeHTML(entry.insights)}</div>
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            ` : ''}
 
             <div class="flex items-center gap-2 pt-1.5 border-t border-theme">
               <button onclick="loadSavedPaperToWorkspace('${encodeURIComponent(p.id)}', 'reader')" class="px-2.5 py-1 rounded-lg surface-card border border-theme text-xs font-medium hover:border-academic-blue transition">
@@ -2446,54 +2555,5 @@
       await pullFromGist(false);
     };
   </script>
-  <!-- Gemini API Key 本地安全設定彈窗 -->
-<div id="apikey-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs items-center justify-center p-4">
-  <div class="surface-card rounded-2xl border border-theme max-w-md w-full p-5 shadow-xl flex flex-col gap-3.5">
-    <div class="flex items-center justify-between border-b border-theme pb-2.5">
-      <h3 class="font-serif font-bold text-base flex items-center gap-2">
-        <i class="fa-solid fa-shield-halved text-academic-blue"></i>
-        <span>Gemini API Key 本地安全保管</span>
-      </h3>
-      <button onclick="closeApiKeyModal()" class="text-muted-theme hover:text-red-500 p-1">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-
-    <p class="text-xs text-muted-theme leading-relaxed">
-      您的金鑰僅會直接傳送至 Google 官方 API，絕不上傳至雲端 Gist 或外部伺服器。建議至 <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-academic-blue underline font-medium">Google AI Studio</a> 申請免費金鑰。
-    </p>
-
-    <div class="flex flex-col gap-2.5">
-      <div>
-        <label class="block text-xs font-bold mb-1">Gemini API Key *</label>
-        <input type="password" id="input-gemini-key" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl surface-sub border border-theme text-xs focus:outline-none focus:ring-2 focus:ring-academic-blue" />
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold mb-1">本地加密保護密碼（選填，留空則不加密）</label>
-        <input type="password" id="input-gemini-pin" placeholder="設定一組密碼，將金鑰以 AES-256 加密後存放於本機" class="w-full px-3 py-2 rounded-xl surface-sub border border-theme text-xs focus:outline-none focus:ring-2 focus:ring-academic-blue" />
-      </div>
-
-      <label class="flex items-center gap-2 text-xs cursor-pointer select-none pt-1">
-        <input type="checkbox" id="chk-session-only" class="rounded border-theme text-academic-blue focus:ring-academic-blue" />
-        <span>公用電腦模式：僅暫存於目前分頁（關閉視窗即自動銷毀）</span>
-      </label>
-    </div>
-
-    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-theme">
-      <button type="button" onclick="clearSavedApiKey()" class="px-3 py-1.5 rounded-xl text-xs text-red-600 hover:bg-red-500/10 transition">
-        徹底清除金鑰
-      </button>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="closeApiKeyModal()" class="px-3 py-1.5 rounded-xl surface-sub border border-theme text-xs font-medium">
-          取消
-        </button>
-        <button type="button" onclick="saveApiKeyConfig()" class="px-4 py-1.5 rounded-xl bg-academic-blue text-white text-xs font-semibold hover:opacity-90 transition">
-          安全儲存
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
 </body>
 </html>
