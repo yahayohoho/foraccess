@@ -186,21 +186,89 @@
       <!-- Search Box Card -->
       <div class="surface-card rounded-2xl border border-theme p-3.5 shadow-sm">
         <form onsubmit="handleSearch(event)" class="flex flex-col gap-2.5">
-          <div class="relative">
-            <input
-              type="text"
-              id="search-input"
-              value="social work artificial intelligence"
-              placeholder="輸入中/英文關鍵字 (例如: 社會工作 人工智慧, neuro-symbolic)..."
-              class="w-full pl-9 pr-20 py-2.5 rounded-xl surface-sub border border-theme text-sm focus:outline-none focus:ring-2 focus:ring-academic-blue"
-            />
-            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-muted-theme text-sm"></i>
+          <!-- Primary Keyword Input + Advanced Toggle + Submit -->
+          <div class="relative flex items-center gap-1.5">
+            <div class="relative flex-1">
+              <input
+                type="text"
+                id="search-input"
+                value="social work artificial intelligence"
+                oninput="updateQueryPreview()"
+                placeholder="主關鍵字 (可直接輸入如: social work AND AI)..."
+                class="w-full pl-8 pr-3 py-2.5 rounded-xl surface-sub border border-theme text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-academic-blue"
+              />
+              <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-theme text-xs"></i>
+            </div>
+
+            <button
+              type="button"
+              id="btn-toggle-adv"
+              onclick="toggleAdvancedSearch()"
+              class="shrink-0 px-2.5 py-2.5 rounded-xl surface-sub border border-theme text-xs font-medium hover:border-academic-blue transition flex items-center gap-1"
+              title="展開作者與 AND / OR 多關鍵字進階檢索"
+            >
+              <i class="fa-solid fa-sliders text-[11px]"></i>
+              <span>進階</span>
+              <span id="adv-active-dot" class="hidden w-1.5 h-1.5 rounded-full bg-academic-teal"></span>
+            </button>
+
             <button
               type="submit"
-              class="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg bg-academic-blue text-white text-xs font-medium hover:opacity-90 transition"
+              class="shrink-0 px-3.5 py-2.5 rounded-xl bg-academic-blue text-white text-xs font-semibold hover:opacity-90 transition"
             >
               檢索
             </button>
+          </div>
+
+          <!-- Collapsible Advanced Search Panel (Author + Boolean AND / OR Keywords) -->
+          <div id="advanced-search-panel" class="hidden flex-col gap-2.5 p-3 rounded-xl surface-sub border border-theme">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-academic-blue dark:text-sky-400 flex items-center gap-1">
+                <i class="fa-solid fa-filter"></i> 作者與布林邏輯 (AND / OR) 進階檢索
+              </span>
+              <button type="button" onclick="resetAdvancedSearch()" class="text-[11px] text-muted-theme hover:text-red-500 transition">
+                清空條件
+              </button>
+            </div>
+
+            <!-- Author Input -->
+            <div>
+              <label class="block text-[11px] text-muted-theme mb-1 font-medium">指定作者姓名（中英文皆可）</label>
+              <div class="relative">
+                <input
+                  type="text"
+                  id="author-input"
+                  oninput="updateQueryPreview()"
+                  placeholder="例如：Reamer、Boetto 或 王大明..."
+                  class="w-full pl-7 pr-7 py-1.5 rounded-lg surface-card border border-theme text-xs focus:outline-none focus:ring-2 focus:ring-academic-blue"
+                />
+                <i class="fa-solid fa-user-pen absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-theme text-[11px]"></i>
+                <button type="button" onclick="document.getElementById('author-input').value=''; updateQueryPreview();" class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-theme hover:text-red-500 text-[11px]" title="清除作者">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Dynamic Boolean Keyword Rows (AND / OR) -->
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <label class="text-[11px] text-muted-theme font-medium">附加多關鍵字條件（AND 且 / OR 或）</label>
+                <button type="button" onclick="addBooleanConditionRow('AND', '')" class="text-[11px] text-academic-teal font-semibold hover:underline flex items-center gap-1">
+                  <i class="fa-solid fa-plus"></i> 新增關鍵字
+                </button>
+              </div>
+              <div id="boolean-conditions-list" class="flex flex-col gap-1.5">
+                <!-- Dynamic rows injected here -->
+              </div>
+            </div>
+
+            <!-- Live Boolean Query Preview -->
+            <div class="pt-1.5 border-t border-theme flex items-start justify-between gap-2">
+              <div class="text-[11px] text-muted-theme break-all">
+                <span class="font-semibold">檢索式預覽：</span>
+                <code id="query-preview-text" class="text-academic-blue dark:text-sky-300">social work artificial intelligence</code>
+              </div>
+            </div>
           </div>
 
           <!-- Quick Topic Chips -->
@@ -219,7 +287,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-theme">
             <div>
               <label class="block text-[11px] text-muted-theme mb-1 font-medium">目標期刊來源 (含 Q1/Q2 與 TOAJ)</label>
-              <select id="journal-select" onchange="triggerSearch()" class="w-full px-2.5 py-1.5 rounded-lg surface-sub border border-theme text-xs focus:outline-none">
+              <select id="journal-select" onchange="triggerSearch(1)" class="w-full px-2.5 py-1.5 rounded-lg surface-sub border border-theme text-xs focus:outline-none">
                 <option value="ALL_TARGET">★ 全部推薦 Q1/Q2 + TOAJ 頂刊聯集</option>
                 <option value="ALL_TOAJ">🇹🇼 TOAJ 臺灣開放取用期刊聯集</option>
                 <option value="OPEN_ALL">🌐 全球所有學術期刊 (不限刊物)</option>
@@ -255,7 +323,7 @@
             <div class="grid grid-cols-2 gap-1.5">
               <div>
                 <label class="block text-[11px] text-muted-theme mb-1 font-medium">年份範圍</label>
-                <select id="year-select" onchange="triggerSearch()" class="w-full px-2 py-1.5 rounded-lg surface-sub border border-theme text-xs focus:outline-none">
+                <select id="year-select" onchange="triggerSearch(1)" class="w-full px-2 py-1.5 rounded-lg surface-sub border border-theme text-xs focus:outline-none">
                   <option value="2023-2026">2023–2026 前沿</option>
                   <option value="2025-2026">2025–2026 最新</option>
                   <option value="2020-2026">2020–2026 近七年</option>
@@ -264,7 +332,7 @@
               </div>
               <div>
                 <label class="block text-[11px] text-muted-theme mb-1 font-medium">排序依據</label>
-                <select id="sort-select" onchange="triggerSearch()" class="w-full px-2 py-1.5 rounded-lg surface-sub border border-theme text-xs focus:outline-none">
+                <select id="sort-select" onchange="triggerSearch(1)" class="w-full px-2 py-1.5 rounded-lg surface-sub border border-theme text-xs focus:outline-none">
                   <option value="relevance_score:desc">相關度最高</option>
                   <option value="publication_date:desc">最新發表</option>
                   <option value="cited_by_count:desc">引用次數最高</option>
@@ -290,12 +358,23 @@
       <!-- Results Header -->
       <div class="flex items-center justify-between px-1">
         <span id="results-status" class="text-xs text-muted-theme font-medium">正在載入推薦文獻...</span>
-        <span class="text-[11px] text-muted-theme">來源：OpenAlex / TOAJ / arXiv</span>
+        <span class="text-[11px] text-muted-theme">點擊作者可快速篩選該學者</span>
       </div>
 
       <!-- Results List Container -->
-      <div id="results-list" class="flex flex-col gap-2.5 overflow-y-auto max-h-[calc(100vh-330px)] pr-0.5">
+      <div id="results-list" class="flex flex-col gap-2.5 overflow-y-auto max-h-[calc(100vh-360px)] pr-0.5">
         <!-- Dynamic Paper Cards Injected Here -->
+      </div>
+
+      <!-- Pagination Bar -->
+      <div id="results-pagination" class="hidden items-center justify-between surface-card rounded-xl border border-theme px-3 py-2 text-xs">
+        <button type="button" id="btn-prev-page" onclick="changeSearchPage(-1)" class="px-2.5 py-1 rounded-lg surface-sub border border-theme font-medium hover:border-academic-blue disabled:opacity-40 transition">
+          <i class="fa-solid fa-chevron-left mr-1"></i>上一頁
+        </button>
+        <span id="page-indicator" class="text-muted-theme font-medium">第 1 頁</span>
+        <button type="button" id="btn-next-page" onclick="changeSearchPage(1)" class="px-2.5 py-1 rounded-lg surface-sub border border-theme font-medium hover:border-academic-blue disabled:opacity-40 transition">
+          下一頁<i class="fa-solid fa-chevron-right ml-1"></i>
+        </button>
       </div>
     </section>
 
@@ -361,9 +440,9 @@
             Paper Title
           </h2>
 
-          <!-- Authors -->
-          <div id="detail-authors" class="text-xs sm:text-sm text-muted-theme leading-relaxed">
-            Authors list
+          <!-- Clickable Authors Chips -->
+          <div id="detail-authors" class="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-muted-theme leading-relaxed">
+            <!-- Populated with clickable author chips -->
           </div>
 
           <!-- External Links & APA Citation Bar -->
@@ -890,6 +969,11 @@
     let lastAIAnalysisText = '';
     let currentFontSize = 16;
     let syncDebounceTimer = null;
+
+    // Search & Pagination State
+    let currentSearchPage = 1;
+    const SEARCH_PAGE_SIZE = 25;
+    let lastTotalResults = 0;
 
     // =========================================================================
     // 1A. CUSTOM DOMAINS MANAGER (同步筆記標籤與文獻庫篩選列)
@@ -1425,8 +1509,130 @@
     }
 
     // =========================================================================
-    // 2. ACADEMIC API FETCHING (OpenAlex, TOAJ Metadata & arXiv)
+    // 2. ADVANCED BOOLEAN SEARCH, AUTHOR JUMP & ACADEMIC API FETCHING
     // =========================================================================
+    function toggleAdvancedSearch(forceOpen = null) {
+      const panel = document.getElementById('advanced-search-panel');
+      const btn = document.getElementById('btn-toggle-adv');
+      const isHidden = panel.classList.contains('hidden');
+      const shouldOpen = forceOpen !== null ? forceOpen : isHidden;
+
+      if (shouldOpen) {
+        panel.classList.remove('hidden');
+        panel.classList.add('flex');
+        btn.classList.add('border-academic-blue', 'text-academic-blue', 'dark:text-sky-400');
+        if (document.querySelectorAll('#boolean-conditions-list .bool-cond-row').length === 0) {
+          addBooleanConditionRow('AND', '');
+        }
+      } else {
+        panel.classList.add('hidden');
+        panel.classList.remove('flex');
+        btn.classList.remove('border-academic-blue', 'text-academic-blue', 'dark:text-sky-400');
+      }
+      updateQueryPreview();
+    }
+
+    function addBooleanConditionRow(op = 'AND', kw = '') {
+      const listEl = document.getElementById('boolean-conditions-list');
+      const row = document.createElement('div');
+      row.className = 'bool-cond-row flex items-center gap-1.5';
+      row.innerHTML = `
+        <select onchange="updateQueryPreview()" class="bool-op px-2 py-1.5 rounded-lg surface-card border border-theme text-xs font-bold text-academic-blue dark:text-sky-400 focus:outline-none">
+          <option value="AND" ${op === 'AND' ? 'selected' : ''}>AND (且)</option>
+          <option value="OR" ${op === 'OR' ? 'selected' : ''}>OR (或)</option>
+        </select>
+        <input
+          type="text"
+          value="${escapeHTML(kw)}"
+          oninput="updateQueryPreview()"
+          placeholder="輸入另一組關鍵字（可用逗號分隔多詞）..."
+          class="bool-kw flex-1 px-2.5 py-1.5 rounded-lg surface-card border border-theme text-xs focus:outline-none focus:ring-2 focus:ring-academic-blue"
+        />
+        <button type="button" onclick="this.parentElement.remove(); updateQueryPreview();" class="text-muted-theme hover:text-red-500 px-1.5" title="移除此條件">
+          <i class="fa-solid fa-trash-can text-xs"></i>
+        </button>
+      `;
+      listEl.appendChild(row);
+      updateQueryPreview();
+    }
+
+    function resetAdvancedSearch() {
+      document.getElementById('author-input').value = '';
+      document.getElementById('boolean-conditions-list').innerHTML = '';
+      addBooleanConditionRow('AND', '');
+      updateQueryPreview();
+    }
+
+    function buildCompositeQuery() {
+      const mainKw = document.getElementById('search-input').value.trim();
+      const author = (document.getElementById('author-input')?.value || '').trim();
+      const rows = Array.from(document.querySelectorAll('#boolean-conditions-list .bool-cond-row'));
+
+      const extraClauses = [];
+      rows.forEach(r => {
+        const op = r.querySelector('.bool-op').value;
+        const kw = r.querySelector('.bool-kw').value.trim();
+        if (kw) {
+          extraClauses.push({ op, kw });
+        }
+      });
+
+      // Assemble OpenAlex boolean query string
+      let openAlexQuery = '';
+      if (mainKw) {
+        openAlexQuery = extraClauses.length > 0 ? `(${mainKw})` : mainKw;
+      }
+      extraClauses.forEach(c => {
+        if (!openAlexQuery) {
+          openAlexQuery = `(${c.kw})`;
+        } else {
+          openAlexQuery = `${openAlexQuery} ${c.op} (${c.kw})`;
+        }
+      });
+
+      // Update active indicator dot
+      const dot = document.getElementById('adv-active-dot');
+      if (dot) {
+        if (author || extraClauses.length > 0) {
+          dot.classList.remove('hidden');
+        } else {
+          dot.classList.add('hidden');
+        }
+      }
+
+      return { mainKw, author, extraClauses, openAlexQuery };
+    }
+
+    function updateQueryPreview() {
+      const { author, openAlexQuery } = buildCompositeQuery();
+      const previewEl = document.getElementById('query-preview-text');
+      if (!previewEl) return;
+
+      const parts = [];
+      if (author) parts.push(`作者:[${author}]`);
+      if (openAlexQuery) parts.push(`關鍵字:[${openAlexQuery}]`);
+      previewEl.textContent = parts.length > 0 ? parts.join(' ＋ ') : '（請輸入關鍵字或作者）';
+    }
+
+    // 點擊任一作者直接跳轉搜尋該作者文獻
+    function searchByAuthor(authorName) {
+      if (!authorName || authorName === 'Unknown Author' || authorName === '臺灣學者') return;
+
+      document.getElementById('search-input').value = '';
+      document.getElementById('boolean-conditions-list').innerHTML = '';
+      document.getElementById('author-input').value = authorName;
+      document.getElementById('journal-select').value = 'OPEN_ALL';
+      document.getElementById('year-select').value = 'ALL';
+
+      toggleAdvancedSearch(true);
+
+      if (window.innerWidth < 768) {
+        switchMobileTab('search');
+      }
+      showToast(`正在檢索作者「${authorName}」的相關論文...`, 'info');
+      triggerSearch(1);
+    }
+
     function reconstructAbstract(invertedIndex, isToaj = false) {
       if (!invertedIndex || typeof invertedIndex !== 'object') {
         return isToaj
@@ -1461,39 +1667,55 @@
 
     async function handleSearch(e) {
       if (e) e.preventDefault();
-      await triggerSearch();
+      await triggerSearch(1);
     }
 
     function quickTopic(query, targetJournal = null) {
       document.getElementById('search-input').value = query;
+      document.getElementById('author-input').value = '';
+      document.getElementById('boolean-conditions-list').innerHTML = '';
       if (targetJournal) {
         document.getElementById('journal-select').value = targetJournal;
       }
-      triggerSearch();
+      updateQueryPreview();
+      triggerSearch(1);
     }
 
-    async function triggerSearch() {
-      const query = document.getElementById('search-input').value.trim() || 'artificial intelligence social work';
+    function changeSearchPage(delta) {
+      const nextPage = currentSearchPage + delta;
+      if (nextPage < 1) return;
+      triggerSearch(nextPage);
+    }
+
+    async function triggerSearch(page = 1) {
+      currentSearchPage = page;
+      const { author, openAlexQuery, mainKw, extraClauses } = buildCompositeQuery();
+      const finalQuery = (!openAlexQuery && !author) ? 'artificial intelligence social work' : openAlexQuery;
+
       const journalVal = document.getElementById('journal-select').value;
       const yearVal = document.getElementById('year-select').value;
       const sortVal = document.getElementById('sort-select').value;
 
       const listEl = document.getElementById('results-list');
       const statusEl = document.getElementById('results-status');
+      const paginationEl = document.getElementById('results-pagination');
 
       statusEl.textContent = '正在向學術資料庫請求最新文獻...';
+      paginationEl.classList.add('hidden');
+      paginationEl.classList.remove('flex');
+
       listEl.innerHTML = `
         <div class="surface-card rounded-2xl border border-theme p-8 text-center flex flex-col items-center gap-2">
           <i class="fa-solid fa-circle-notch fa-spin text-2xl text-academic-blue"></i>
-          <span class="text-xs text-muted-theme">正在檢索並整理文獻書目...</span>
+          <span class="text-xs text-muted-theme">正在檢索並整理文獻書目（第 ${currentSearchPage} 頁）...</span>
         </div>
       `;
 
       try {
         if (journalVal === 'ARXIV') {
-          await fetchArxivPapers(query);
+          await fetchArxivPapers(mainKw, extraClauses, author, currentSearchPage);
         } else {
-          await fetchOpenAlexPapers(query, journalVal, yearVal, sortVal);
+          await fetchOpenAlexPapers(finalQuery, author, journalVal, yearVal, sortVal, currentSearchPage);
         }
       } catch (err) {
         console.error(err);
@@ -1506,10 +1728,15 @@
       }
     }
 
-    async function fetchOpenAlexPapers(query, journalVal, yearVal, sortVal) {
+    async function fetchOpenAlexPapers(query, author, journalVal, yearVal, sortVal, page = 1) {
       const filters = ['type:article'];
       if (yearVal !== 'ALL') {
         filters.push(`publication_year:${yearVal}`);
+      }
+      if (author) {
+        // OpenAlex supports raw_author_name.search for direct author name matching
+        const sanitizedAuthor = author.replace(/,/g, ' ').trim();
+        filters.push(`raw_author_name.search:${sanitizedAuthor}`);
       }
       if (journalVal === 'ALL_TARGET') {
         const allIssns = Object.keys(Q1_Q2_JOURNALS).join('|');
@@ -1522,12 +1749,16 @@
       }
 
       const params = new URLSearchParams({
-        search: query,
         filter: filters.join(','),
         sort: sortVal,
-        'per-page': '25',
+        page: String(page),
+        'per-page': String(SEARCH_PAGE_SIZE),
         mailto: 'researcher@socialwork-ai.org'
       });
+
+      if (query) {
+        params.set('search', query);
+      }
 
       const url = `https://api.openalex.org/works?${params.toString()}`;
       const res = await fetch(url);
@@ -1556,20 +1787,45 @@
         };
       });
 
-      const totalCount = data.meta?.count || currentPapers.length;
-      document.getElementById('results-status').textContent = `共找到 ${totalCount.toLocaleString()} 篇符合條件的文獻（顯示前 ${currentPapers.length} 篇）`;
+      lastTotalResults = data.meta?.count || currentPapers.length;
+      const startIdx = (page - 1) * SEARCH_PAGE_SIZE + 1;
+      const endIdx = startIdx + currentPapers.length - 1;
+
+      document.getElementById('results-status').textContent = currentPapers.length > 0
+        ? `共 ${lastTotalResults.toLocaleString()} 篇（顯示第 ${startIdx}–${endIdx} 篇）`
+        : '找不到符合條件的文獻';
+
+      updatePaginationUI(page, lastTotalResults);
       renderResultsList();
     }
 
-    async function fetchArxivPapers(query) {
-      const encodedQuery = encodeURIComponent(`all:${query} AND (cat:cs.AI OR cat:cs.CY OR cat:cs.CL)`);
-      const url = `https://export.arxiv.org/api/query?search_query=${encodedQuery}&start=0&max_results=20&sortBy=relevance&sortOrder=descending`;
+    async function fetchArxivPapers(mainKw, extraClauses, author, page = 1) {
+      const queryParts = [];
+      let kwExpr = mainKw ? `all:"${mainKw}"` : '';
+      extraClauses.forEach(c => {
+        if (!kwExpr) {
+          kwExpr = `all:"${c.kw}"`;
+        } else {
+          kwExpr = `(${kwExpr} ${c.op} all:"${c.kw}")`;
+        }
+      });
+
+      if (kwExpr) queryParts.push(kwExpr);
+      if (author) queryParts.push(`au:"${author}"`);
+      if (queryParts.length === 0) queryParts.push('all:"artificial intelligence"');
+
+      const start = (page - 1) * SEARCH_PAGE_SIZE;
+      const encodedQuery = encodeURIComponent(`${queryParts.join(' AND ')} AND (cat:cs.AI OR cat:cs.CY OR cat:cs.CL)`);
+      const url = `https://export.arxiv.org/api/query?search_query=${encodedQuery}&start=${start}&max_results=${SEARCH_PAGE_SIZE}&sortBy=relevance&sortOrder=descending`;
+
       const res = await fetch(url);
       if (!res.ok) throw new Error('arXiv API error');
       const xmlText = await res.text();
       const parser = new DOMParser();
       const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
       const entries = Array.from(xmlDoc.querySelectorAll('entry'));
+      const totalResultsNode = xmlDoc.querySelector('totalResults');
+      lastTotalResults = totalResultsNode ? parseInt(totalResultsNode.textContent, 10) : entries.length;
 
       currentPapers = entries.map(entry => {
         const id = entry.querySelector('id')?.textContent || Math.random().toString();
@@ -1595,8 +1851,29 @@
         };
       });
 
-      document.getElementById('results-status').textContent = `arXiv 最新預印本：顯示 ${currentPapers.length} 篇相關論文`;
+      document.getElementById('results-status').textContent = `arXiv 最新預印本：共 ${lastTotalResults.toLocaleString()} 篇（第 ${page} 頁）`;
+      updatePaginationUI(page, lastTotalResults);
       renderResultsList();
+    }
+
+    function updatePaginationUI(page, totalCount) {
+      const paginationEl = document.getElementById('results-pagination');
+      const prevBtn = document.getElementById('btn-prev-page');
+      const nextBtn = document.getElementById('btn-next-page');
+      const indicator = document.getElementById('page-indicator');
+
+      const totalPages = Math.max(1, Math.ceil(totalCount / SEARCH_PAGE_SIZE));
+      if (totalCount <= SEARCH_PAGE_SIZE && page === 1) {
+        paginationEl.classList.add('hidden');
+        paginationEl.classList.remove('flex');
+        return;
+      }
+
+      paginationEl.classList.remove('hidden');
+      paginationEl.classList.add('flex');
+      indicator.textContent = `第 ${page} / ${totalPages.toLocaleString()} 頁`;
+      prevBtn.disabled = page <= 1;
+      nextBtn.disabled = page >= totalPages || currentPapers.length < SEARCH_PAGE_SIZE;
     }
 
     function renderResultsList() {
@@ -1628,11 +1905,20 @@
       listEl.innerHTML = currentPapers.map((paper, idx) => {
         const isSelected = selectedPaper && selectedPaper.id === paper.id;
         const isSaved = Boolean(savedLibrary[paper.id]);
-        const shortAuthors = paper.authors.slice(0, 3).join(', ') + (paper.authors.length > 3 ? ' et al.' : '');
         const isToaj = paper.rankBadge && paper.rankBadge.includes('TOAJ');
         const badgeClass = isToaj
           ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
           : 'bg-amber-500/15 text-amber-800 dark:text-amber-300';
+
+        // Clickable author buttons inside card
+        const authorLinksHTML = paper.authors.slice(0, 3).map(authorName => `
+          <button
+            type="button"
+            onclick="event.stopPropagation(); searchByAuthor('${escapeHTML(authorName).replace(/'/g, "\\'")}')"
+            class="hover:text-academic-blue dark:hover:text-sky-400 hover:underline transition text-left"
+            title="點擊搜尋 ${escapeHTML(authorName)} 的所有文獻"
+          >${escapeHTML(authorName)}</button>
+        `).join(', ') + (paper.authors.length > 3 ? ' et al.' : '');
 
         return `
           <article
@@ -1659,7 +1945,7 @@
             </div>
 
             <div class="text-[11px] text-muted-theme truncate">
-              ${escapeHTML(shortAuthors)}
+              ${authorLinksHTML}
             </div>
           </article>
         `;
@@ -1762,7 +2048,21 @@
       document.getElementById('detail-year').textContent = `• ${paper.year}`;
       document.getElementById('detail-citations').textContent = paper.citations > 0 ? `• 被引用 ${paper.citations} 次` : '';
       document.getElementById('detail-title').textContent = paper.title;
-      document.getElementById('detail-authors').textContent = paper.authors.join(', ');
+
+      // Render clickable author chips in Reader View
+      const authorsEl = document.getElementById('detail-authors');
+      authorsEl.innerHTML = paper.authors.map(authorName => `
+        <button
+          type="button"
+          onclick="searchByAuthor('${escapeHTML(authorName).replace(/'/g, "\\'")}')"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md surface-sub border border-theme text-xs hover:border-academic-blue hover:text-academic-blue dark:hover:text-sky-400 transition"
+          title="點擊檢索「${escapeHTML(authorName)}」的所有著作"
+        >
+          <i class="fa-solid fa-user text-[10px] opacity-70"></i>
+          <span>${escapeHTML(authorName)}</span>
+        </button>
+      `).join('');
+
       document.getElementById('detail-abstract').textContent = paper.abstract;
 
       const doiLink = document.getElementById('detail-doi-link');
@@ -2136,7 +2436,7 @@
         labelEl.textContent = '展開研究筆記';
       }
     }
-    
+
     function renderLibraryList() {
       const container = document.getElementById('library-list');
       const entries = Object.values(savedLibrary).sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt));
@@ -2568,7 +2868,8 @@
       await loadLibrary();
       renderDynamicDomainUI();
       updateSyncStatusUI();
-      triggerSearch();
+      updateQueryPreview();
+      triggerSearch(1);
       updateApiKeyStatusUI();
       await pullFromGist(false);
     };
